@@ -179,6 +179,8 @@ void loadPFSNode(PFSNode* parent, ATA* disk) {
     if (parent == nullptr) return;
     if (parent->children_loaded) return;
     if (!parent->has_children) return;  
+    if (parent->child_sector == 0) return;
+
     uint32_t lba = parent->child_sector;
     uint8_t* raw = (uint8_t*)kmalloc(SECTOR_SIZE);
     if (raw == nullptr) return;
@@ -190,11 +192,13 @@ void loadPFSNode(PFSNode* parent, ATA* disk) {
         return;
     }
     parent->child = child;
+    child->parent = parent;
     while (child->sibling_sector != 0) {
         lba = child->sibling_sector;
         disk->read28(lba, raw);
         child->nextSibling = decodePFSNode(raw);
         if (child->nextSibling == nullptr) break;
+        child->nextSibling->parent = child->parent;
         child = child->nextSibling;
     }
     parent->children_loaded = true;
@@ -225,43 +229,43 @@ void freePFSNode(PFSNode* node) {
     kfree(node);
 }
 
-    bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
-        if (parent == nullptr || child == nullptr)
-            return false;
-        
-        loadPFSNode(parent, disk);
+bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
+    if (parent == nullptr || child == nullptr)
+        return false;
+    
+    loadPFSNode(parent, disk);
 
 
-        child->parent = parent;
-        child->parent_sector = parent->sector;
-        child->nextSibling = nullptr;
-        child->sibling_sector = 0;
-        if (parent->child == nullptr)
-        {
-            parent->has_children = true;
-            parent->child = child;
-            parent->child_sector = child->sector;
-            uint8_t* raw_parent = encodePFSNode(parent);
-            uint8_t* raw_child = encodePFSNode(child);
-            disk->write28(parent->sector, raw_parent);
-            disk->write28(child->sector, raw_child);
-            kfree(raw_parent);
-            kfree(raw_child);
-            return true;
-        }
-
-        PFSNode* last = parent->child;
-
-        while (last->nextSibling)
-            last = last->nextSibling;
-
-        last->sibling_sector = child->sector; 
-        last->nextSibling = child;
-        uint8_t* raw_last = encodePFSNode(last);
+    child->parent = parent;
+    child->parent_sector = parent->sector;
+    child->nextSibling = nullptr;
+    child->sibling_sector = 0;
+    if (parent->child == nullptr)
+    {
+        parent->has_children = true;
+        parent->child = child;
+        parent->child_sector = child->sector;
+        uint8_t* raw_parent = encodePFSNode(parent);
         uint8_t* raw_child = encodePFSNode(child);
-        disk->write28(last->sector, raw_last);
+        disk->write28(parent->sector, raw_parent);
         disk->write28(child->sector, raw_child);
-        kfree(raw_last);
+        kfree(raw_parent);
         kfree(raw_child);
         return true;
     }
+
+    PFSNode* last = parent->child;
+
+    while (last->nextSibling)
+        last = last->nextSibling;
+
+    last->sibling_sector = child->sector; 
+    last->nextSibling = child;
+    uint8_t* raw_last = encodePFSNode(last);
+    uint8_t* raw_child = encodePFSNode(child);
+    disk->write28(last->sector, raw_last);
+    disk->write28(child->sector, raw_child);
+    kfree(raw_last);
+    kfree(raw_child);
+    return true;
+}

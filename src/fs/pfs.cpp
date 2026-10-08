@@ -48,7 +48,8 @@ uint8_t* encodePFSNode(PFSNode* node) {
         result[i] = (uint8_t)node->name[i];
     }
     i = MAX_NAMESIZE;
-    result[i] = (node->type & 1) << 2; 
+    result[i] = (node->type & 1) << 3;
+    result[i] |= (node->mode & 1) << 2;
     result[i] |= (node->extension & 1) << 1;
     result[i] |= (node->has_children & 1);
     i++;
@@ -70,7 +71,8 @@ PFSNode* decodePFSNode(const uint8_t* metadata) {
     PFSNode* result = (PFSNode*)kmalloc(sizeof(PFSNode));
     int i = MAX_NAMESIZE;
 
-    result->type = (Types)((metadata[i] >> 2) & 1);
+    result->type = (Types)((metadata[i] >> 3) & 1);
+    result->mode = (Mode)((metadata[i] >> 2) & 1);
     result->extension = (bool)((metadata[i] >> 1) & 1);
     result->has_children = (bool)(metadata[i] & 1);
     i++;
@@ -99,11 +101,12 @@ PFSNode* decodePFSNode(const uint8_t* metadata) {
 
 void writePFSNode(PFSNode* node, uint32_t& lba, ATA* disk) {
     if (node == nullptr) return;
-    node->sector = lba;
+
     uint8_t* raw = encodePFSNode(node);
     if (raw == nullptr) return;
-    disk->write28(lba, raw);
-    lba++;
+
+    disk->write28(node->sector, raw);
+    kfree(raw);
 }
 
 uint8_t* encodeSuperblock(PFSSuperblock* block) {
@@ -141,7 +144,6 @@ void PFS::format() {
     lba = 2;
     root = createPFSNode(Folder, "/", false, nullptr, ReadWrite, lba, disk);
     print(" Done\n");
-    current = root;
     print("Encoding superblock...");
     uint8_t* buffer = encodeSuperblock(superblock);
     print(" Done\n");
@@ -265,6 +267,8 @@ void PFS::mdir(const char* path, Mode mode) {
 }
 
 void PFS::ls(const char* path) {
+    print(hexToString((uint32_t)root));
+    print(hexToString((uint32_t)current));
     PFSNode* result = resolvePFSPath(path, root, current, disk);
 
     if (result == nullptr) {

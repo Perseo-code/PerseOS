@@ -20,10 +20,9 @@ struct FSNode {
     uint32_t size;
 };
 
-enum Mode {
+enum Mode : bool {
     ReadOnly,
-    ReadWrite,
-    Append
+    ReadWrite
 };
 
 constexpr uint8_t MAX_NAMESIZE = 255;
