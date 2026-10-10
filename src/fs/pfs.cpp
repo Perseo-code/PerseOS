@@ -17,13 +17,19 @@ using namespace FS;
     ((uint32_t)(buf)[(idx) + 3] << 24)   \
 )
 PFSNode* createPFSNode(Types type, const char* name, bool extension, PFSNode* parent, Mode mode, uint32_t lba, ATA* disk) {
-    PFSNode* result = (PFSNode*)kmalloc(sizeof(PFSNode)); 
+    PFSNode* result = (PFSNode*)kmalloc(sizeof(PFSNode));
+    if (result == nullptr) {
+        return nullptr;
+    }
     if (parent != nullptr) {
+        print("Parent isn't nullptr\n");
         result->has_children = false;
+        print("Appending child\n");
         appendPFSChild(parent, result, disk);
     } else {
+        print("Parent is nullptr. This can only be done with root\n");
         result->parent = nullptr;
-        result->has_children = true;
+        result->has_children = false;
         result->parent_sector = 0;
         result->sibling_sector = 0;
     }
@@ -193,6 +199,26 @@ void PFS::mount() {
     print("Mounted successfully!\n");
 }
 
+void PFS::printData() {
+    print("Getting superblock info...\n");
+    print("Magic: ");
+    print(hexToString(superblock->magic));
+    print("\n");
+    print("All sectors: ");
+    print(intToString(superblock->total_sectors));
+    print("\n");
+    print("Root sector: ");
+    print(intToString(superblock->root_lba));
+    print("\n");
+    print("Getting root info...\n");
+    print("Has children: ");
+    print(root->has_children ? "true" : "false");
+    print("\n");
+    print("Children Loaded: ");
+    print(root->children_loaded ? "true" : "false");
+    print("\n");
+}
+
 void PFS::create(const char* path, Mode mode) {
     PFSParentResult result = resolvePFSParent(path, root, current, disk);
     if (result.err == true) {
@@ -225,7 +251,12 @@ void PFS::create(const char* path, Mode mode) {
 }
 
 PFSNode* PFS::open(const char* path, Mode m) {
-    PFSNode* node = resolvePFSPath(path, root, current, disk);
+    bool err = false;
+    PFSNode* node = resolvePFSPath(path, root, current, disk, &err);
+    if (err) {
+        RAISE(FSError, ERR_RESOLVE, false, "Could not resolve path!");
+        return nullptr;
+    }
     if (node == nullptr) {
         RAISE(FSError, ERR_COULD_NOT_OPEN, false, "Couldn't open file");
         return nullptr;
@@ -246,31 +277,40 @@ void PFS::mdir(const char* path, Mode mode) {
         return;
     }
 
+    print("Creating NewFolder...\n");
     PFSNode* newFolder = createPFSNode(Folder, node.name, false, node.parent, mode, lba, disk);
     if (newFolder == nullptr) {
         RAISE(FSError, ERR_NULLPTR, false, "Couldn't create new folder");
         return;
     }
+    print("Checking parent's child\n");
     if (node.parent->child == nullptr) {
         node.parent->child = newFolder;
     } else {
+        print("Finding...\n");
         if (findPFSNode(node.name, node.parent, disk)) {
             RAISE(FSError, ERR_ALREADY_EXISTS, false, "The folder already exists. Name it differently");
             return;
         }
-
+        print("Appending...\n");
         appendPFSChild(node.parent, newFolder, disk);
     }
 
+    print("Writing new parent version...\n");
     writePFSNode(node.parent, lba, disk);
+    print("Writing new children...\n");
     writePFSNode(newFolder, lba, disk);
 }
 
 void PFS::ls(const char* path) {
     print(hexToString((uint32_t)root));
     print(hexToString((uint32_t)current));
-    PFSNode* result = resolvePFSPath(path, root, current, disk);
-
+    bool err = false;
+    PFSNode* result = resolvePFSPath(path, root, current, disk, &err); 
+    if (err == true) {
+        RAISE(FSError, ERR_RESOLVE, false, "Resolve failed!");
+        return;
+    }
     if (result == nullptr) {
         RAISE(FSError, ERR_NULLPTR, false, "Couldn't find any PFSNodes in memory!!");
         return;
@@ -286,6 +326,7 @@ void PFS::ls(const char* path) {
     }
     PFSNode* last = result->child;
     while (last) {
+        print("Printing name...\n");
         print(last->name);
         if (last->type == Folder) {
             print("/");

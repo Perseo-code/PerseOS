@@ -47,6 +47,7 @@ public:
     PFSNode* open(const char* path, Mode mode);
     void mdir(const char* path, Mode mode);
     void ls(const char* path);
+    void printData();
 };
 }
 

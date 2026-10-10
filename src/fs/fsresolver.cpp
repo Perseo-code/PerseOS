@@ -167,14 +167,14 @@ ParentResult resolveParent(const char* path, FSNode* root, FSNode* current, bool
 }
 
 
-PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* disk) {
-    if (path == nullptr || *path == '\0') return nullptr;
+PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* disk, bool *err) {
+    if (path == nullptr) {*err = true; print("Path is nullptr\n"); return nullptr;}
 
     PFSNode* node = (path[0] == '/') ? root : current;
 
     char component[NAMESIZE];
 
-    while (*path != '\0') {
+    while (*path != '\0') { // As long as the path text hasn't finished
         while (*path == '/') path++;
         if (*path == '\0') break;
 
@@ -187,7 +187,7 @@ PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* 
         }
         component[i] = '\0';
 
-        // Manejo de rutas relativas
+        // Alternative routes (. (this folder), ..(previous folder))
         if (streq(component, ".")) {
             continue;
         }
@@ -200,11 +200,13 @@ PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* 
         }
 
         if (node->type == Folder) {
-            loadPFSNode(node, disk);
+            loadPFSNode(node, disk); // If the node turns out to be a folder, it automatically loads.
         }
-        node = findPFSNode(component, node, disk, false);
+        node = findPFSNode(component, node, disk, false); // Try to find the node
         if (node == nullptr) {
-            return nullptr;
+            print("Node is nullptr\n");
+            *err = true;
+            return nullptr; // If it fails, returns nullptr.
         }
     }
 

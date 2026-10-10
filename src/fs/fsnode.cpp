@@ -152,7 +152,7 @@ PFSNode* findPFSNode(const char* name, PFSNode* dir, ATA* disk, bool recursive) 
     
     loadPFSNode(dir, disk);
 
-    if (dir->child == nullptr) return nullptr;
+    if (dir->child == nullptr) {print("PFSFind is returning nullptr\n"); return nullptr;}
     PFSNode *node = dir->child;
     PFSNode *foundit;
     while (node)
@@ -172,6 +172,7 @@ PFSNode* findPFSNode(const char* name, PFSNode* dir, ATA* disk, bool recursive) 
         node = node->nextSibling;
     }
 
+    print("PFSFind is returning nullptr due to not finding the requested node\n");
     return nullptr;
 }
 
@@ -235,16 +236,24 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
     
     loadPFSNode(parent, disk);
 
-
+    print("Setting up parent\n");
     child->parent = parent;
+    print("Writing parent's sector\n");
     child->parent_sector = parent->sector;
+    print("Next sibling\n");
     child->nextSibling = nullptr;
+    print("Sibling sector is zero\n");
     child->sibling_sector = 0;
+    print("Checking if the child is valid\n");
     if (parent->child == nullptr)
     {
+        print("Has children = true");
         parent->has_children = true;
+        print("parent's child is selected child\n");
         parent->child = child;
+        print("Setting child's sector\n");
         parent->child_sector = child->sector;
+        print("Encoding...\n");
         uint8_t* raw_parent = encodePFSNode(parent);
         uint8_t* raw_child = encodePFSNode(child);
         disk->write28(parent->sector, raw_parent);
@@ -254,11 +263,13 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
         return true;
     }
 
+    print("False: checking last\n");
     PFSNode* last = parent->child;
-
-    while (last->nextSibling)
+    print("Adding next sibling\n");
+    while (last->nextSibling != nullptr)
         last = last->nextSibling;
 
+    print("Sibling's sector\n");
     last->sibling_sector = child->sector; 
     last->nextSibling = child;
     uint8_t* raw_last = encodePFSNode(last);

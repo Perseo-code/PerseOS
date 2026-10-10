@@ -20,5 +20,5 @@ struct PFSParentResult {
     bool err;
 };
 
-PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* disk);
+PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* disk, bool *err);
 PFSParentResult resolvePFSParent(const char* path, PFSNode* root, PFSNode* current, ATA* disk);

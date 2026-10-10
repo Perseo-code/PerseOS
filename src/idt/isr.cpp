@@ -38,14 +38,14 @@ static const char* const exception_messages[32] = {
 };
 
 extern "C" void isr_handler(Registers* regs) {
-    clean_screen();
+    //clean_screen();
 
     if (regs->int_no == 14)
     {
         uint32_t cr2;
         asm volatile("mov %%cr2, %0" : "=r"(cr2));
 
-        clean_screen();
+        //clean_screen();
 
         print("PAGE FAULT!\n");
         print("Address: ");

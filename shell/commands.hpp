@@ -64,7 +64,11 @@ inline void umount(ParsedCommand& n) {
 }
 
 inline void makedir(ParsedCommand& n) {
-    ramfs.mkdir(n.argv[0]);
+    if (is_ramfs) {
+        ramfs.mkdir(n.argv[0]);
+    } else {
+        persistent_filesystem.mdir(n.argv[0], ReadWrite);
+    }
 }
 
 inline void changedir(ParsedCommand& n) {
@@ -133,6 +137,9 @@ inline void exists(ParsedCommand& n) {
     print("\n");
 }
 
+inline void printDiskData(ParsedCommand& n) {
+    persistent_filesystem.printData();
+}
 
 inline CMD commands[] = {
     { help, "help", "Show this message"},
@@ -160,7 +167,8 @@ inline CMD commands[] = {
     { exists, "exists", "Says if the ATA device exists or not"},
     { format, "format", "Formats the device to get a PFS ready"},
     { mount, "mount", "Mount the ATA device" },
-    { umount, "umount", "Go back to RamFS"}
+    { umount, "umount", "Go back to RamFS"},
+    { printDiskData, "ddata", "Data about the disk"}
 };
 
 constexpr size_t CMDS =
