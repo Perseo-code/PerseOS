@@ -50,6 +50,7 @@ public:
     void ls(const char* path);
     void printData();
     void updateSuperblock();
+    void getSectorData(uint32_t sector);
 };
 }
 

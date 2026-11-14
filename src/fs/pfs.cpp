@@ -21,6 +21,8 @@ PFSNode* createPFSNode(Types type, const char* name, bool extension, PFSNode* pa
     if (result == nullptr) {
         return nullptr;
     }
+
+    memset(result, 0, sizeof(PFSNode));
     if (parent != nullptr) {
         print("Parent isn't nullptr\n");
         result->has_children = false;
@@ -38,7 +40,6 @@ PFSNode* createPFSNode(Types type, const char* name, bool extension, PFSNode* pa
     result->name_size = strlen(name) + 1;
     result->file_size = 0;
     result->extension = extension;
-    result->sector = lba;
     result->child_sector = 0;
     result->children_loaded = false;
     result->mode = mode;
@@ -218,6 +219,12 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
         parent->children_loaded = true;
         parent->child = child;
         parent->child_sector = child->sector;
+        print("Parent: ");
+        print(intToString(parent->sector));
+        print("\n");
+        print("Child: ");
+        print(intToString(child->sector));
+        print("\n");
         uint8_t* raw_parent = encodePFSNode(parent);
         uint8_t* raw_child = encodePFSNode(child);
         disk->write28(parent->sector, raw_parent);
@@ -239,6 +246,9 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
     last->nextSibling = child;
     uint8_t* raw_last = encodePFSNode(last);
     uint8_t* raw_child = encodePFSNode(child);
+    print("\n");
+    print(intToString(last->sector));
+    print("\n");
     disk->write28(last->sector, raw_last);
     disk->write28(child->sector, raw_child);
     kfree(raw_last);
@@ -446,7 +456,9 @@ void PFS::mdir(const char* path, Mode mode) {
         return;
     }
 
-    newFolder->sector = lba;
+    print("LBA: ");
+    print(intToString(lba));
+    print("\n");
     lba++;
 
     appendPFSChild(node.parent, newFolder, disk);
@@ -486,4 +498,24 @@ void PFS::ls(const char* path) {
         print("\n");
         last = last->nextSibling;
     }
+}
+
+void PFS::getSectorData(uint32_t sector) {
+    uint8_t* data;
+    disk->read28(sector, data);
+    if (data == nullptr) {
+        kfree(data);
+        print("Unknown Sector\n");
+        return;
+    }
+    
+    PFSNode* node = decodePFSNode(data);
+    print("Name: ");
+    print(node->name);
+    print("\n");
+    print("Sector: ");
+    print(intToString(node->sector));
+    print("Has subfiles or subfolders: ");
+    print(node->has_children ? "Yes" : "No");
+    print("\n");
 }

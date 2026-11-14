@@ -2,10 +2,9 @@
 #include <drivers/vga/vga.hpp>
 #include <stddef.hpp>
 #include <fs/ramfs.hpp>
-#include "error/error.hpp"
-#include <memory.hpp>
 #include <timer/timer.hpp>
 #include <fs/pfs.hpp>
+#include <string.hpp>
 #define MAX_ARGS 15
 #define MAX_ARG_LENGTH 64
 #define MAX_ARGS_LENGTH 224
@@ -122,6 +121,17 @@ inline void find(ParsedCommand& n) {
     ramfs.find(n.argv[0]);
 }
 
+inline void getSectorData(ParsedCommand& n) {
+    if (!is_ramfs) {
+        bool ok;
+        persistent_filesystem.getSectorData(stringToUInt32(n.argv[0], &ok));
+    } else {
+        print("You're not in a persistent filesystem\n");
+    }
+
+    return;
+}
+
 inline void millis(ParsedCommand& n) {
     print(intToString(Time::getGlobalTimer()));
     print("\n");
@@ -168,7 +178,8 @@ inline CMD commands[] = {
     { format, "format", "Formats the device to get a PFS ready"},
     { mount, "mount", "Mount the ATA device" },
     { umount, "umount", "Go back to RamFS"},
-    { printDiskData, "ddata", "Data about the disk"}
+    { printDiskData, "ddata", "Data about the disk"},
+    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"}
 };
 
 constexpr size_t CMDS =

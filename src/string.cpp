@@ -1,5 +1,120 @@
 #include <string.hpp>
 
+#include <stdint.h>
+
+// Convierte una cadena (decimal o hexadecimal "0x") a uint32_t.
+// Devuelve true en 'ok' si el número es válido y no desborda los 32 bits.
+uint32_t stringToUInt32(const char* str, bool* ok = nullptr) {
+    if (ok) *ok = false;
+    if (str == nullptr) return 0;
+
+    // 1. Saltar espacios iniciales
+    while (*str == ' ' || *str == '\t' || *str == '\n') {
+        str++;
+    }
+
+    // 2. Rechazar números negativos o cadenas vacías
+    if (*str == '\0' || *str == '-') return 0;
+    if (*str == '+') str++;
+
+    // 3. Detectar base 16 ("0x" o "0X") o base 10
+    uint32_t base = 10;
+    if (str[0] == '0' && (str[1] == 'x' || str[1] == 'X')) {
+        base = 16;
+        str += 2;
+    }
+
+    uint32_t result = 0;
+    bool hasDigits = false;
+    constexpr uint32_t MAX_U32 = 0xFFFFFFFF;
+
+    // 4. Convertir dígito a dígito comprobando overflow
+    while (*str != '\0') {
+        uint32_t digit = 0;
+
+        if (*str >= '0' && *str <= '9') {
+            digit = *str - '0';
+        } else if (base == 16 && *str >= 'a' && *str <= 'f') {
+            digit = *str - 'a' + 10;
+        } else if (base == 16 && *str >= 'A' && *str <= 'F') {
+            digit = *str - 'A' + 10;
+        } else {
+            break; // Carácter no válido
+        }
+
+        // Comprobar si result * base + digit superará 0xFFFFFFFF
+        if (result > (MAX_U32 - digit) / base) {
+            if (ok) *ok = false;
+            return MAX_U32; // Overflow detectado
+        }
+
+        result = result * base + digit;
+        hasDigits = true;
+        str++;
+    }
+
+    if (ok) *ok = hasDigits;
+    return result;
+}
+
+
+
+
+int32_t stringToInt(const char* str, bool* ok = nullptr) {
+    if (ok) *ok = false;
+    if (str == nullptr) return 0;
+
+    // 1. Saltar espacios iniciales
+    while (*str == ' ' || *str == '\t' || *str == '\n') {
+        str++;
+    }
+
+    if (*str == '\0') return 0;
+
+    // 2. Comprobar signo (+ o -)
+    int32_t sign = 1;
+    if (*str == '-') {
+        sign = -1;
+        str++;
+    } else if (*str == '+') {
+        str++;
+    }
+
+    // 3. Detectar si es hexadecimal ("0x" o "0X") o decimal (base 10)
+    int base = 10;
+    if (str[0] == '0' && (str[1] == 'x' || str[1] == 'X')) {
+        base = 16;
+        str += 2;
+    }
+
+    int32_t result = 0;
+    bool hasDigits = false;
+
+    // 4. Convertir dígito a dígito
+    while (*str != '\0') {
+        int digit = -1;
+
+        if (*str >= '0' && *str <= '9') {
+            digit = *str - '0';
+        } else if (base == 16 && *str >= 'a' && *str <= 'f') {
+            digit = *str - 'a' + 10;
+        } else if (base == 16 && *str >= 'A' && *str <= 'F') {
+            digit = *str - 'A' + 10;
+        } else {
+            break; // Se detiene si encuentra un carácter no numérico
+        }
+
+        result = result * base + digit;
+        hasDigits = true;
+        str++;
+    }
+
+    if (ok) *ok = hasDigits;
+    return result * sign;
+}
+
+
+
 const char* intToString(int value)
 {
     static char buffer[12];

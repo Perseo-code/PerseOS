@@ -66,9 +66,7 @@ private:
     }   
 
     ATAResult waitForDRQ() {
-        print("Executing waitForDRQ\n");
         ataWait();
-        print("finished ATA wait");
         Time::resetTimer();
         // We only break out when BUSY clears AND DATA REQUEST becomes active.
         asm volatile ("sti");
@@ -80,21 +78,17 @@ private:
             status = inb(ATA_CMD_PORT);
             //print("Started loop\n");
             if (!(status & ATA_SR_BSY) && (status & ATA_SR_DF)) {
-                print("Device fault\n");
                 return ATA_DEV_FAULT;
             }
 
             if (!(status & ATA_SR_BSY) && (status & ATA_SR_ERR)) {
-                print("Device Error\n");
                 return ATA_ERR;
             }
 
             if (!(status & ATA_SR_BSY) && (status & ATA_SR_DRQ)) {
-                print("Works okay\n");
                 return ATA_OK;
             }
         }
-        print("Timed out \n");
         print(hexToString(status));
         return ATA_TIMEOUT; // Timeout!
     }
@@ -172,7 +166,6 @@ public:
         return sectors;
     }
     void read28(uint32_t lba, uint8_t* buffer) {
-        //buffer = nullptr;
         if (lba > 0x0FFFFFFF) {
             RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false,
                 "LBA exceeds ATA LBA28 range");
@@ -227,7 +220,7 @@ public:
                     "ATA Drive Timed Out");
             return;
         }
-        
+
         const uint16_t* ptr = (uint16_t*)buffer;
         for (int i = 0; i < 256; i++) {
             outw(ATA_DATA_PORT, ptr[i]);
