@@ -101,8 +101,150 @@ PFSNode* decodePFSNode(const uint8_t* metadata) {
     }
 
     result->name[i] = '\0';
+    result->child = nullptr;
+    result->parent = nullptr;
+    result->nextSibling = nullptr;
 
     return result;
+}
+
+PFSNode* findPFSNode(const char* name, PFSNode* dir, ATA* disk, bool recursive) {
+    if (dir == nullptr)
+        return nullptr;
+    
+    
+    loadPFSNode(dir, disk);
+
+    if (dir->child == nullptr) {print("PFSFind is returning nullptr\n"); return nullptr;}
+    PFSNode *node = dir->child;
+    PFSNode *foundit;
+    while (node)
+    {
+        if (node->type == Folder && recursive)
+        {
+            foundit = findPFSNode(name, node, disk, true);
+            if (foundit != nullptr)
+            {
+                return foundit;
+            }
+        }
+        if (streq(node->name, name))
+        {
+            return node;
+        }
+        node = node->nextSibling;
+    }
+
+    print("PFSFind is returning nullptr due to not finding the requested node\n");
+    return nullptr;
+}
+
+void loadPFSNode(PFSNode* parent, ATA* disk) {
+    if (parent == nullptr) {print("Node is null pointer"); return;}
+    if (parent->children_loaded) {print("Already loaded\n"); return;}
+    if (!parent->has_children) {print("this node does not have children"); return;} 
+    if (parent->child_sector == 0) {print("This parent does not have a valid children sector"); return;}
+    print("It reaches load pfs node\n");
+    uint32_t lba = parent->child_sector;
+    uint8_t* raw = (uint8_t*)kmalloc(SECTOR_SIZE);
+    if (raw == nullptr) return;
+    disk->read28(lba, raw);
+    PFSNode* child = decodePFSNode(raw);
+    if (child == nullptr) {
+        parent->children_loaded = false;
+        kfree(raw);
+        return;
+    }
+    parent->child = child;
+    child->parent = parent;
+    while (child->sibling_sector != 0) {
+        lba = child->sibling_sector;
+        disk->read28(lba, raw);
+        child->nextSibling = decodePFSNode(raw);
+        if (child->nextSibling == nullptr) break;
+        child->nextSibling->parent = child->parent;
+        child = child->nextSibling;
+    }
+    parent->children_loaded = true;
+    kfree(raw);
+    print("It ends loadPFSNode");
+}
+
+void freePFSNode(PFSNode* node) {
+    if (node->parent == nullptr) {
+        return;
+    }
+    if (node->extension == true) {
+        kfree(node->extension_child);
+    }
+    PFSNode* parent = node->parent;
+    if (parent->child == node) {
+        parent->child = node->nextSibling;
+        kfree(node);
+        return;
+    }
+    PFSNode* prev = parent->child;
+    while (prev && prev->nextSibling != node) {
+        prev = prev->nextSibling;
+    }
+
+    if (prev)
+        prev->nextSibling = node->nextSibling;
+    
+    kfree(node);
+}
+
+bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
+    if (parent == nullptr || child == nullptr)
+        return false;
+    
+    loadPFSNode(parent, disk);
+
+    print("Setting up parent\n");
+    child->parent = parent;
+    print("Writing parent's sector\n");
+    child->parent_sector = parent->sector;
+    print("Next sibling\n");
+    child->nextSibling = nullptr;
+    print("Sibling sector is zero\n");
+    child->sibling_sector = 0;
+    print("Checking if the child is valid\n");
+    if (parent->child == nullptr)
+    {
+        print("Has children = true");
+        parent->has_children = true;
+        print("parent's child is selected child\n");
+        parent->child = child;
+        print("Setting child's sector\n");
+        parent->child_sector = child->sector;
+        print("Encoding...\n");
+        uint8_t* raw_parent = encodePFSNode(parent);
+        uint8_t* raw_child = encodePFSNode(child);
+        disk->write28(parent->sector, raw_parent);
+        disk->write28(child->sector, raw_child);
+        kfree(raw_parent);
+        kfree(raw_child);
+        return true;
+    }
+
+    print("False: checking last\n");
+    PFSNode* last = parent->child;
+    print("Adding next sibling\n");
+    print(last == nullptr ? "Last is nullptr" : "Last isn't nullptr");
+
+    while (last->nextSibling != nullptr) {
+        last = last->nextSibling;
+    }
+    print("Sibling's sector\n");
+    last->sibling_sector = child->sector; 
+    last->nextSibling = child;
+    uint8_t* raw_last = encodePFSNode(last);
+    uint8_t* raw_child = encodePFSNode(child);
+    disk->write28(last->sector, raw_last);
+    disk->write28(child->sector, raw_child);
+    kfree(raw_last);
+    kfree(raw_child);
+    return true;
 }
 
 void writePFSNode(PFSNode* node, uint32_t& lba, ATA* disk) {
@@ -111,7 +253,8 @@ void writePFSNode(PFSNode* node, uint32_t& lba, ATA* disk) {
     uint8_t* raw = encodePFSNode(node);
     if (raw == nullptr) return;
 
-    disk->write28(node->sector, raw);
+    disk->write28(lba, raw);
+    node->sector = lba;
     kfree(raw);
 }
 
@@ -297,14 +440,19 @@ void PFS::mdir(const char* path, Mode mode) {
     }
 
     print("Writing new parent version...\n");
-    writePFSNode(node.parent, lba, disk);
+    writePFSNode(node.parent, node.parent->sector, disk);
     print("Writing new children...\n");
-    writePFSNode(newFolder, lba, disk);
+    writePFSNode(newFolder, newFolder->sector, disk);
+    lba += 1;
 }
 
 void PFS::ls(const char* path) {
     print(hexToString((uint32_t)root));
+    print("\n");
     print(hexToString((uint32_t)current));
+    print("\n");
+    print(root ? "Root is not a null pointer\n" : "Root is a null pointer\n");
+    print(current ? "Current is not a null pointer\n" : "Current is a null pointer\n");
     bool err = false;
     PFSNode* result = resolvePFSPath(path, root, current, disk, &err); 
     if (err == true) {
@@ -320,18 +468,32 @@ void PFS::ls(const char* path) {
         return;
     }
 
-    if (result->type == Folder && result->child == nullptr) {
+    if (result->type == Folder && result->has_children == false) {
         print("(empty)\n");
         return;
     }
-    PFSNode* last = result->child;
+
+    uint8_t* raw = (uint8_t*)kmalloc(SECTOR_SIZE);
+    disk->read28(result->child_sector, raw);
+    if (raw == nullptr) {
+        kfree(raw);
+        return;
+    }
+    PFSNode* last = decodePFSNode(raw);
     while (last) {
-        print("Printing name...\n");
         print(last->name);
         if (last->type == Folder) {
             print("/");
         }
         print("\n");
-        last = last->nextSibling;
+        kfree(raw);
+        raw = (uint8_t*)kmalloc(SECTOR_SIZE);
+        disk->read28(result->child_sector, raw);
+        if (raw == nullptr) {
+            kfree(raw);
+            return;
+        }
+        last = decodePFSNode(raw);
+        print("It reaches this");
     }
 }

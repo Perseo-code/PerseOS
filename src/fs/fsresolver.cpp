@@ -168,6 +168,10 @@ ParentResult resolveParent(const char* path, FSNode* root, FSNode* current, bool
 
 
 PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* disk, bool *err) {
+    if (root == nullptr || current == nullptr) {
+        RAISE(FSError, ERR_NULLPTR, false, "Root or current are null pointers");
+        return nullptr;
+    }
     if (path == nullptr) {*err = true; print("Path is nullptr\n"); return nullptr;}
 
     PFSNode* node = (path[0] == '/') ? root : current;
