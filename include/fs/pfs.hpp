@@ -16,6 +16,7 @@ inline PFSSuperblock* createSuperBlock(uint32_t root_lba, uint32_t total_sectors
     superblock->version = CURRENT_PFS_VERSION;
     superblock->root_lba = root_lba;
     superblock->total_sectors = total_sectors;
+    superblock->total_written_sectors = root_lba + 1;
     return superblock;
 }
 
@@ -48,6 +49,7 @@ public:
     void mdir(const char* path, Mode mode);
     void ls(const char* path);
     void printData();
+    void updateSuperblock();
 };
 }
 

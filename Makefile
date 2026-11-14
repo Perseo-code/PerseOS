@@ -50,7 +50,7 @@ $(ISO_IMAGE): $(KERNEL_ELF)
 
 # ----- Execute -----
 run: $(ISO_IMAGE)
-	qemu-system-x86_64 -cdrom $(ISO_IMAGE) -drive file=disk.img,format=raw,if=ide -d int
+	qemu-system-x86_64 -cdrom $(ISO_IMAGE) -hda disk.img -d int -no-reboot
 
 
 # ----- Clean -----

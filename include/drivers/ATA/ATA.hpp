@@ -3,7 +3,7 @@
 #include <error/error.hpp>
 #include <stdint.hpp>
 #include <timer/timer.hpp>
-#define DEFAULT_ATA_TIMEOUT 1000
+#define DEFAULT_ATA_TIMEOUT 3000
 #define DEFAULT_ATA_RWAIT_TIME 5
 enum ATAResult {
     ATA_OK,
@@ -24,7 +24,7 @@ constexpr uint16_t ATA_LBA_MID = 0x1F4;
 constexpr uint16_t ATA_LBA_HIGH = 0x1F5;
 constexpr uint16_t ATA_DRIVE_HEAD_SELECT = 0x1F6;
 constexpr uint16_t ATA_CMD_PORT = 0x1F7;
-
+constexpr uint16_t ATA_CTRL_PORT = 0x3F6;
 // Commands
 constexpr uint8_t  ATA_CMD_READ        = 0x20;
 constexpr uint8_t  ATA_CMD_WRITE       = 0x30;
@@ -43,10 +43,15 @@ private:
     bool device_found = false;
     void cacheFlush() {
         outb(ATA_CMD_PORT, ATA_CMD_CACHE_FLUSH);
+        ataWait();
+        while (inb(ATA_CMD_PORT) & ATA_SR_BSY);
     }
 
     void setLBAbits(uint32_t lba) {
+        while (inb(ATA_CMD_PORT) & ATA_SR_BSY);
+
         outb(ATA_DRIVE_HEAD_SELECT, (uint8_t)(0xE0 | ((lba >> 24) & 0x0F)));
+        ataWait();
         outb(ATA_SECTOR_COUNT, 1);
         outb(ATA_LBA_LOW, (uint8_t)(lba & 0xFF));
         outb(ATA_LBA_MID, (uint8_t)((lba >> 8) & 0xFF));
@@ -54,10 +59,10 @@ private:
     }
 
     void ataWait() { 
-        inb(ATA_CMD_PORT);
-        inb(ATA_CMD_PORT);
-        inb(ATA_CMD_PORT);
-        inb(ATA_CMD_PORT);
+        inb(ATA_CTRL_PORT);
+        inb(ATA_CTRL_PORT);
+        inb(ATA_CTRL_PORT);
+        inb(ATA_CTRL_PORT);
     }   
 
     ATAResult waitForDRQ() {
@@ -66,18 +71,20 @@ private:
         print("finished ATA wait");
         Time::resetTimer();
         // We only break out when BUSY clears AND DATA REQUEST becomes active.
+        asm volatile ("sti");
+        uint8_t status;
         while (Time::getTimer() < DEFAULT_ATA_TIMEOUT) {
-            print("Timer has fired = ");
-            print(intToString(irq0Count));
-            print(" times\n");  
-            uint8_t status = inb(ATA_CMD_PORT);
-            print("Started loop\n");
-            if (status & ATA_SR_DF) {
+            //print("Timer has fired = ");
+            //print(intToString(irq0Count));
+            //print(" times\n");  
+            status = inb(ATA_CMD_PORT);
+            //print("Started loop\n");
+            if (!(status & ATA_SR_BSY) && (status & ATA_SR_DF)) {
                 print("Device fault\n");
                 return ATA_DEV_FAULT;
             }
 
-            if (status & ATA_SR_ERR) {
+            if (!(status & ATA_SR_BSY) && (status & ATA_SR_ERR)) {
                 print("Device Error\n");
                 return ATA_ERR;
             }
@@ -88,6 +95,7 @@ private:
             }
         }
         print("Timed out \n");
+        print(hexToString(status));
         return ATA_TIMEOUT; // Timeout!
     }
 public:
@@ -164,6 +172,7 @@ public:
         return sectors;
     }
     void read28(uint32_t lba, uint8_t* buffer) {
+        //buffer = nullptr;
         if (lba > 0x0FFFFFFF) {
             RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false,
                 "LBA exceeds ATA LBA28 range");
@@ -202,15 +211,9 @@ public:
             RAISE(DeviceError, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not found");
             return;
         }
-        print(" Done\n");
-        print("Setting up lba...");
         setLBAbits(lba);
-        print(" Done\n");
-        print("Requesting the write using the port...");
         outb(ATA_CMD_PORT, ATA_CMD_WRITE);
-        print(" Done\n");
         ATAResult n = waitForDRQ();
-        print("After waitfordrq\n");
         if (n != ATA_OK) {
             // uint8_t err_reg = inb(ATA_ERRFEAT_PORT); // Read why it failed
             if (n == ATA_ERR)
@@ -224,14 +227,10 @@ public:
                     "ATA Drive Timed Out");
             return;
         }
-        print("Starting to write.\n");
+        
         const uint16_t* ptr = (uint16_t*)buffer;
         for (int i = 0; i < 256; i++) {
-            print("Writing word ");
-            print(intToString(i));
-            print("...");
             outw(ATA_DATA_PORT, ptr[i]);
-            print(" Done\n");
         }
         cacheFlush(); // CACHE FLUSH
     }

@@ -1,6 +1,6 @@
 #include <timer/timer.hpp>
 #include <io/io.hpp>
-#include <string.hpp>
+
 volatile uint32_t globalTime = 0;
 volatile uint32_t localTimer = 0;
 void PIT::init(uint16_t frequency) {
@@ -18,7 +18,7 @@ void PIT::init(uint16_t frequency) {
     Access mode: low byte, then high byte
     Mode: 3 (square-wave generator)
     Counting: binary*/
-    outb(0x43, 0x36); // Gives us 0x36
+    outb(0x43, 0x34); // Gives us 0x36
     // Low byte first, high byte last
     outb(0x40, (divisor & 0xFF));
     outb(0x40, (divisor >> 8) & 0xFF);

@@ -33,7 +33,7 @@ struct PFSSuperblock {
 
     uint32_t root_lba;
     uint32_t total_sectors;
-
+    uint32_t total_written_sectors;
     bool valid;
 };
 
