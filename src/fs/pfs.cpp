@@ -39,6 +39,7 @@ PFSNode* createPFSNode(Types type, const char* name, bool extension, PFSNode* pa
     strcpy(result->name, name);
     result->name_size = strlen(name) + 1;
     result->file_size = 0;
+    result->sector = lba;
     result->extension = extension;
     result->child_sector = 0;
     result->children_loaded = false;
@@ -106,7 +107,6 @@ PFSNode* decodePFSNode(const uint8_t* metadata) {
 
     for (int j = 0; j < max_chars; j++) {
         result->name[j] = metadata[j];
-        j++;
     }
 
     result->name[max_chars] = '\0';
@@ -269,6 +269,7 @@ void writePFSNode(PFSNode* node, uint32_t& sector, ATA* disk) {
 
 uint8_t* encodeSuperblock(PFSSuperblock* block) {
     uint8_t* result = (uint8_t*)kmalloc(SECTOR_SIZE);
+    memset(result, 0, SECTOR_SIZE);
     int i = 0;
     WRITE_U32_LE(result, i, block->magic);
     i += 4;
@@ -501,7 +502,7 @@ void PFS::ls(const char* path) {
 }
 
 void PFS::getSectorData(uint32_t sector) {
-    uint8_t* data;
+    uint8_t* data = (uint8_t*)kmalloc(SECTOR_SIZE);
     disk->read28(sector, data);
     if (data == nullptr) {
         kfree(data);
@@ -515,6 +516,7 @@ void PFS::getSectorData(uint32_t sector) {
     print("\n");
     print("Sector: ");
     print(intToString(node->sector));
+    print("\n");
     print("Has subfiles or subfolders: ");
     print(node->has_children ? "Yes" : "No");
     print("\n");
