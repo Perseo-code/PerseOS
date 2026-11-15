@@ -1,10 +1,16 @@
 #include "shell.hpp"
 #include "error/error.hpp"
-
+#include "commands.hpp"
 
 void printShell() {
-    FSNode* curDir = ramfs.getCurrent();
-    print(curDir->name);
+    if (is_ramfs) {
+        FSNode* curDir = ramfs.getCurrent();
+        print(curDir->name);
+    } else {
+        PFSNode* curDir = persistent_filesystem.getCurrent();
+        print(curDir->name);
+    }
+    
     print(" > ");
 }
 

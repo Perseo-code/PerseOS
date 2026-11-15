@@ -71,7 +71,11 @@ inline void makedir(ParsedCommand& n) {
 }
 
 inline void changedir(ParsedCommand& n) {
-    ramfs.cd(n.argv[0]);
+    if (is_ramfs) {
+        ramfs.cd(n.argv[0]);
+    } else {
+        persistent_filesystem.cd(n.argv[0]);
+    }
 }
 
 inline void yourpath(ParsedCommand&) {

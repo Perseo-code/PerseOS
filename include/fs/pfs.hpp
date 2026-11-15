@@ -48,9 +48,12 @@ public:
     PFSNode* open(const char* path, Mode mode);
     void mdir(const char* path, Mode mode);
     void ls(const char* path);
+    void cd(const char* path);
     void printData();
     void updateSuperblock();
     void getSectorData(uint32_t sector);
+    void pwd();
+    PFSNode* getCurrent() {return current;}
 };
 }
 
