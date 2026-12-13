@@ -1,6 +1,58 @@
-#include <drivers/ATA/ATA.hpp>
+#include <drivers/ATA/ATA.h>
 
-bool ATA::init() {
+void cacheFlush() {
+    outb(ATA_CMD_PORT, ATA_CMD_CACHE_FLUSH);
+    ataWait();
+    while (inb(ATA_CMD_PORT) & ATA_SR_BSY);
+}
+
+void setLBAbits(uint32_t lba) {
+    while (inb(ATA_CMD_PORT) & ATA_SR_BSY);
+
+    outb(ATA_DRIVE_HEAD_SELECT, (uint8_t)(0xE0 | ((lba >> 24) & 0x0F)));
+    ataWait();
+    outb(ATA_SECTOR_COUNT, 1);
+    outb(ATA_LBA_LOW, (uint8_t)(lba & 0xFF));
+    outb(ATA_LBA_MID, (uint8_t)((lba >> 8) & 0xFF));
+    outb(ATA_LBA_HIGH, (uint8_t)((lba >> 16) & 0xFF));
+}
+
+void ataWait() { 
+    inb(ATA_CTRL_PORT);
+    inb(ATA_CTRL_PORT);
+    inb(ATA_CTRL_PORT);
+    inb(ATA_CTRL_PORT);
+}   
+
+ATAResult waitForDRQ() {
+    ataWait();
+    resetTimer();
+    // We only break out when BUSY clears AND DATA REQUEST becomes active.
+    asm volatile ("sti");
+    uint8_t status;
+    while (getTimer() < DEFAULT_ATA_TIMEOUT) {
+        //print("Timer has fired = ");
+        //print(intToString(irq0Count));
+        //print(" times\n");  
+        status = inb(ATA_CMD_PORT);
+        //print("Started loop\n");
+        if (!(status & ATA_SR_BSY) && (status & ATA_SR_DF)) {
+            return ATA_DEV_FAULT;
+        }
+
+        if (!(status & ATA_SR_BSY) && (status & ATA_SR_ERR)) {
+            return ATA_ERR;
+        }
+
+        if (!(status & ATA_SR_BSY) && (status & ATA_SR_DRQ)) {
+            return ATA_OK;
+        }
+    }
+    print(hexToString(status));
+    return ATA_TIMEOUT; // Timeout!
+}
+
+bool init(struct ATA* disk) {
     outb(ATA_DRIVE_HEAD_SELECT, 0xA0);
     outb(ATA_SECTOR_COUNT, 0);
     outb(ATA_LBA_LOW, 0);
@@ -9,18 +61,18 @@ bool ATA::init() {
     
     outb(ATA_CMD_PORT, ATA_CMD_IDENTIFY);
     ataWait(); 
-
+    disk->exists = false;
     uint8_t status = inb(ATA_CMD_PORT);
     if (status == 0) {
-        device_found = false;
+        disk->exists = false;
         RAISE(DeviceError, ERR_DEVICE_NOT_FOUND, false, "Couldn't find the ATA disk");
         return false; 
     }
 
     // Wait for drive to finish processing
-    Time::resetTimer();
+    resetTimer();
 
-    while (Time::getTimer() < DEFAULT_ATA_TIMEOUT) {
+    while (getTimer() < DEFAULT_ATA_TIMEOUT) {
         status = inb(ATA_CMD_PORT);
         if (!(status & ATA_SR_BSY)) {
             break;
@@ -29,19 +81,19 @@ bool ATA::init() {
 
     // Check if data is actually ready
     if (status & ATA_SR_BSY) {
-        device_found = false;
+        disk->exists = false;
         RAISE(DeviceError, ERR_TIMEOUT, false, "ATA Identify timed out");
         return false;
     }
 
     if (status & ATA_SR_DF) {
-        device_found = false;
+        disk->exists = false;
         RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false, "ATA Device fault");
         return false;
     }
 
     if (status & ATA_SR_ERR) {
-        device_found = false;
+        disk->exists = false;
         RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false, "Could not prepare ATA device");
         return false;
     }
@@ -49,7 +101,7 @@ bool ATA::init() {
     // DRQ must be set before reading the 512-byte IDENTIFY data
     if (!(status & ATA_SR_DRQ))
     {
-        device_found = false;
+        disk->exists = false;
         RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false,
             "ATA IDENTIFY returned no data");
         return false;
@@ -57,29 +109,26 @@ bool ATA::init() {
 
     // Read and CACHE the 512 bytes of drive info safely into the class
     for (int i = 0; i < 256; i++) {
-        identity_buf[i] = inw(ATA_DATA_PORT);
+        disk->identity_buf[i] = inw(ATA_DATA_PORT);
     }
 
-    device_found = true;
+    disk->exists = true;
     return true;
 }
 
-bool ATA::exists() {
-    return device_found;
-}
-uint32_t ATA::getTotalSectors() const {
-    if (!device_found) return 0;
-    uint32_t sectors = identity_buf[60] | ((uint32_t)(identity_buf[61]) << 16); // The information can be found here
+uint32_t getTotalSectors(struct ATA* disk) {
+    if (!disk->exists) return 0;
+    uint32_t sectors = disk->identity_buf[60] | ((uint32_t)(disk->identity_buf[61]) << 16); // The information can be found here
     return sectors;
 }
-void ATA::read28(uint32_t lba, uint8_t* buffer) {
+void read28(uint32_t lba, uint8_t* buffer) {
     if (lba > 0x0FFFFFFF) {
         RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false,
             "LBA exceeds ATA LBA28 range");
         return;
     }
 
-    if (!device_found) {
+    if (!exists) {
         RAISE(DeviceError, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not Found");    
         return;
     }
@@ -99,7 +148,7 @@ void ATA::read28(uint32_t lba, uint8_t* buffer) {
     }
 }
 
-void ATA::write28(uint32_t lba, const uint8_t* buffer) {
+void write28(uint32_t lba, const uint8_t* buffer) {
     print("Write process requested\n");
     if (lba > 0x0FFFFFFF) {
         RAISE(DeviceError, ERR_DEVICE_WRITE_FAILED, false,
@@ -107,7 +156,7 @@ void ATA::write28(uint32_t lba, const uint8_t* buffer) {
         return;
     }
     print("Checking wether the device exists...");
-    if (!device_found) {
+    if (!exists) {
         RAISE(DeviceError, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not found");
         return;
     }

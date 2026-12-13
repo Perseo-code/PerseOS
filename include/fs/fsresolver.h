@@ -1,8 +1,8 @@
 #pragma once
-#include <string.hpp>
-#include <fs/fsnode.hpp>
-#include <memory.hpp>
-#include <drivers/ATA/ATA.hpp>
+#include <string.h>
+#include <fs/fsnode.h>
+#include <memory.h>
+#include <drivers/ATA/ATA.h>
 struct ParentResult {
     FSNode* parent;
     char name[NAMESIZE];

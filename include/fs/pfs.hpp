@@ -1,9 +1,10 @@
 #pragma once
-#include <stdint.hpp>
-#include <drivers/ATA/ATA.hpp>
-#include <fs/fsresolver.hpp>
-#include <fs/fsnode.hpp>
-#include <memory.hpp>
+#include <stdint.h>
+#include <drivers/ATA/ATA.h>
+#include <fs/fsresolver.h>
+#include <fs/fsnode.h>
+#include <memory.h>
+#include <stdbool.h>
 #define CURRENT_PFS_VERSION 0
 namespace FS {
 
@@ -24,13 +25,13 @@ inline PFSSuperblock* createSuperBlock(uint32_t root_lba, uint32_t total_sectors
 
 class PFS {
 private:
-    ATA* disk;
+    struct ATA* disk;
     PFSSuperblock* superblock;
     PFSNode* root;
     PFSNode* current;
     uint32_t lba;
 public:
-    void init(ATA* disk) {
+    void init(struct ATA* disk) {
         this->disk = disk;
         lba = 0;
         superblock = nullptr;
@@ -39,7 +40,7 @@ public:
     }
 
     bool disk_exists() {
-        return disk->exists();
+        return disk->exists;
     }
 
     void format();

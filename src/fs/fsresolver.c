@@ -1,4 +1,4 @@
-#include <fs/fsresolver.hpp>
+#include <fs/fsresolver.h>
 
 FSNode* resolvePath(const char *path, FSNode* root, FSNode* current)
 {

@@ -1,10 +1,10 @@
-#include <fs/fsnode.hpp>
-#include <memory.hpp>
-#include <string.hpp>
+#include <fs/fsnode.h>
+#include <memory.h>
+#include <string.h>
 
-FSNode *createNode(const char *n, Types t, FSNode *p, uint32_t s, char *d, FSNode *f, FSNode *ns)
+struct FSNode *createNode(const char *n, Types t, struct FSNode *p, uint32_t s, char *d, struct FSNode *f, struct FSNode *ns)
 {
-    FSNode *node = (FSNode *)kmalloc(sizeof(FSNode));
+    struct FSNode *node = (struct FSNode *)kmalloc(sizeof(struct FSNode));
     // print("kmalloc returned: ");
     // print(hexToString((uint32_t)node));
     // print("\n");
@@ -13,14 +13,14 @@ FSNode *createNode(const char *n, Types t, FSNode *p, uint32_t s, char *d, FSNod
         node->name[i] = n[i];
     }
 
-    node->data = nullptr;
+    node->data = NULL;
 
-    if (d != nullptr)
+    if (d != NULL)
     {
         uint32_t len = strlen(d);
         node->data = (char *)kmalloc(len + 1);
 
-        if (node->data != nullptr)
+        if (node->data != NULL)
         {
             strcpy(node->data, d);
             node->size = len;
@@ -34,15 +34,15 @@ FSNode *createNode(const char *n, Types t, FSNode *p, uint32_t s, char *d, FSNod
     return node;
 }
 
-void destroyNode(FSNode *node)
+void destroyNode(struct FSNode *node)
 {
-    FSNode *parent = node->parent;
+    struct FSNode *parent = node->parent;
     if (parent->firstChild == node)
     {
         parent->firstChild = node->nextSibling;
     }
 
-    FSNode *prev = parent->firstChild;
+    struct FSNode *prev = parent->firstChild;
 
     while (prev && prev->nextSibling != node)
         prev = prev->nextSibling;
@@ -50,7 +50,7 @@ void destroyNode(FSNode *node)
     if (prev)
         prev->nextSibling = node->nextSibling;
 
-    if (node->data != nullptr)
+    if (node->data != NULL)
     {
         kfree(node->data);
     }
@@ -58,25 +58,25 @@ void destroyNode(FSNode *node)
     kfree(node);
 }
 
-FSNode *findNode(const char *name, FSNode* current, FSNode *dir, bool recursive)
+struct FSNode *findNode(const char *name, struct FSNode* current, struct FSNode *dir, bool recursive)
 {
-    if (dir == nullptr)
+    if (dir == NULL)
     {
         dir = current;
     }
-    if (dir->firstChild == nullptr)
+    if (dir->firstChild == NULL)
     {
-        return nullptr;
+        return NULL;
     }
 
-    FSNode *node = dir->firstChild;
-    FSNode *foundit;
+    struct FSNode *node = dir->firstChild;
+    struct FSNode *foundit;
     while (node)
     {
         if (node->type == Folder && recursive)
         {
             foundit = findNode(name, current, node, true);
-            if (foundit != nullptr)
+            if (foundit != NULL)
             {
                 return foundit;
             }
@@ -88,30 +88,33 @@ FSNode *findNode(const char *name, FSNode* current, FSNode *dir, bool recursive)
         node = node->nextSibling;
     }
 
-    return nullptr;
+    return NULL;
 }
 
-FSNode *cloneNode(FSNode *node, FSNode *parent)
+struct FSNode *cloneNode(struct FSNode *node, struct FSNode *parent)
 {
-    FSNode *copy =
+    struct FSNode *copy =
         createNode(
             node->name,
             node->type,
             parent,
             node->size,
-            node->data);
+            node->data,
+            NULL,
+            NULL
+        );
 
     if (node->type == Folder)
     {
-        FSNode *child = node->firstChild;
-        FSNode *lastCopy = nullptr;
+        struct FSNode *child = node->firstChild;
+        struct FSNode *lastCopy = NULL;
 
         while (child)
         {
-            FSNode *childCopy =
+            struct FSNode *childCopy =
                 cloneNode(child, copy);
 
-            if (copy->firstChild == nullptr)
+            if (copy->firstChild == NULL)
                 copy->firstChild = childCopy;
             else
                 lastCopy->nextSibling = childCopy;
@@ -125,18 +128,18 @@ FSNode *cloneNode(FSNode *node, FSNode *parent)
 }
 
 
-bool appendChild(FSNode* parent, FSNode* child)
+bool appendChild(struct FSNode* parent, struct FSNode* child)
 {
-    if (parent == nullptr || child == nullptr)
+    if (parent == NULL || child == NULL)
         return false;
 
-    if (parent->firstChild == nullptr)
+    if (parent->firstChild == NULL)
     {
         parent->firstChild = child;
         return true;
     }
 
-    FSNode* last = parent->firstChild;
+    struct FSNode* last = parent->firstChild;
 
     while (last->nextSibling)
         last = last->nextSibling;

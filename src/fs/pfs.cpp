@@ -1,7 +1,7 @@
 #include <fs/pfs.hpp>
-#include <fs/fsresolver.hpp>
+#include <fs/fsresolver.h>
 #include <error/error.hpp>
-#include <drivers/vga/vga.hpp>
+#include <drivers/vga/vga.h>
 #include <stack.hpp>
 using namespace FS;
 #define INFINITE_LOOP_PROTECTION 10000000

@@ -1,10 +1,11 @@
-#include <timer/timer.hpp>
-#include <io/io.hpp>
+#include <timer/timer.h>
+#include <io/io.h>
+
+#define PIT_FREQ 1193182
 
 volatile uint32_t globalTime = 0;
 volatile uint32_t localTimer = 0;
-void PIT::init(uint16_t frequency) {
-    constexpr uint32_t PIT_FREQ = 1193182;
+void init(uint16_t frequency) {
     // Relationship: PIT frequency = 1,193,182 / divisor
     if (frequency == 0) return;
     uint32_t divisor = PIT_FREQ / frequency;
@@ -28,29 +29,29 @@ void PIT::init(uint16_t frequency) {
     outb(0x21, mask);
 }
 
-void Time::millis() {
+void millis() {
     //VIDEO::print(hexToString(&globalTime));
    // VIDEO::print(hexToString(&localTimer));
     globalTime++;
     localTimer++;
 }
 
-uint32_t Time::seconds() {
+uint32_t seconds() {
     return globalTime / 1000;
 }
 
-uint32_t Time::localSeconds() {
+uint32_t localSeconds() {
     return localTimer / 1000;
 }
 
-uint32_t Time::getGlobalTimer() {
+uint32_t getGlobalTimer() {
     return globalTime;
 } 
 
-uint32_t Time::getTimer() {
+uint32_t getTimer() {
     return localTimer;
 }
 
-void Time::resetTimer() {
+void resetTimer() {
     localTimer = 0;
 }

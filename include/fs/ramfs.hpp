@@ -1,12 +1,12 @@
 #pragma once
-#include <fs/fsnode.hpp>
-#include <fs/fsresolver.hpp>
-#include <memory.hpp>
+#include <fs/fsnode.h>
+#include <fs/fsresolver.h>
+#include <memory.h>
 #include <stack.hpp>
-#include <string.hpp>
+#include <string.h>
+#include <stddef.h>
 #include <error/error.hpp>
-#include <drivers/vga/vga.hpp>
-using namespace VIDEO;
+#include <drivers/vga/vga.h>
 class RamFS
 {
 private:
@@ -17,7 +17,7 @@ public:
     {
         // print("RamFS::init()\n");
 
-        root = createNode("/", Folder, nullptr, 0);
+        root = createNode("/", Folder, nullptr, 0, nullptr, nullptr, nullptr);
 
         /*if (root == nullptr)
             print("root is nullptr\n");
@@ -63,7 +63,7 @@ public:
             RAISE(FSError, ERR_NULLPTR, false, n);
             return;
         }
-        FSNode* newDir = createNode(p.name, Folder, p.parent, 0);
+        FSNode* newDir = createNode(p.name, Folder, p.parent, 0, nullptr, nullptr, nullptr);
         
         /*if (newDir == current)
             print("newDir == current\n");
@@ -174,7 +174,7 @@ public:
         }
 
 
-        FSNode *newFile = createNode(p.name, File, p.parent, 0);
+        FSNode *newFile = createNode(p.name, File, p.parent, 0, nullptr, nullptr, nullptr);
 
         if (p.parent->firstChild == nullptr)
         {

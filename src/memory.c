@@ -1,5 +1,6 @@
-#include <memory.hpp>
-#include <drivers/vga/vga.hpp>
+#include <memory.h>
+#include <drivers/vga/vga.h>
+
 BlockHeader* firstBlock = nullptr;
 
 

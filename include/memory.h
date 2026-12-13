@@ -1,6 +1,6 @@
 #pragma once
-#include <stdint.hpp>
-#include <paging/paging.hpp>
+#include <stdint.h>
+#include <paging/paging.h>
 //#include <drivers/vga/vga.hpp>
 struct BlockHeader {
     uint32_t size;

@@ -13,7 +13,7 @@ So, we move them
 */
 
 #pragma once
-#include <stdint.hpp>
+#include <stdint.h>
 
 extern volatile uint32_t irq0Count;
 
@@ -56,14 +56,14 @@ inline uint16_t inw(uint16_t port) {
     return value;
 }
 
-constexpr uint8_t PIC1 = 0x20;
-constexpr uint8_t PIC2 = 0xA0;
+const uint8_t PIC1 = 0x20;
+const uint8_t PIC2 = 0xA0;
 
-constexpr uint8_t PIC1_COMMAND = PIC1;
-constexpr uint8_t PIC1_DATA    = PIC1 + 1;
+const uint8_t PIC1_COMMAND = PIC1;
+const uint8_t PIC1_DATA    = PIC1 + 1;
 
-constexpr uint8_t PIC2_COMMAND = PIC2;
-constexpr uint8_t PIC2_DATA    = PIC2 + 1;
+const uint8_t PIC2_COMMAND = PIC2;
+const uint8_t PIC2_DATA    = PIC2 + 1;
 
 inline void io_wait()
 {

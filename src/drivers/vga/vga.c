@@ -1,9 +1,9 @@
-#include <drivers/vga/vga.hpp>
+#include <drivers/vga/vga.h>
 
 static uint16_t y = 0;
 static uint16_t x = 0;
 
-void VIDEO::eraseRow(int row) {
+void eraseRow(int row) {
     const char space = ' ';
     const uint8_t color = 0x00;
     uint16_t eraser = (color << 8) | space;
@@ -19,17 +19,17 @@ void scroll() {
         }
     }
 
-    VIDEO::eraseRow(VGA_HEIGHT - 1);
+    eraseRow(VGA_HEIGHT - 1);
 }
 
-void VIDEO::putchar(char character, uint8_t color)
+void putchar(char character, uint8_t color)
 {
     if (character == '\n') {
         y += 1;
         x = 0;
         VGA[y * 80 + x];
     } else {
-        VGA[y * 80 + x] = (uint16_t(color) << 8) | character;
+        VGA[y * 80 + x] = ((uint16_t)((color) << 8)) | character;
         x++;
     }
     if (x == VGA_WIDTH) {
@@ -52,13 +52,13 @@ void VIDEO::putchar(char character, uint8_t color)
     }
 }
 
-void VIDEO::print(const string& text, const uint8_t color) {
-    for (uint32_t i = 0; i < text.getSize(); i++) {
-        putchar(text.get(i), color);
+void print(const char* text /*, const uint8_t color*/) {
+    for (uint32_t i = 0; i < strlen(text); i++) {
+        putchar(text[i], VGA_BLACK);
     }
 }
 
-void VIDEO::clean_screen() {
+void clean_screen() {
     /*We know that each character are 2 bytes. And the grid is 80x25
     So, we have to clean everything*/
     const char space = ' ';
@@ -71,7 +71,7 @@ void VIDEO::clean_screen() {
     x = 0;
 }
 
-void VIDEO::eraseLast() {
+void eraseLast() {
     const char space = ' ';
     const uint8_t color = 0x00;
     uint16_t eraser = (color << 8) | space;

@@ -1,7 +1,7 @@
-#include <io/io.hpp>
-#include <drivers/keyboard/keyboard.hpp>
-#include <drivers/vga/vga.hpp>
-#include <timer/timer.hpp>
+#include <io/io.h>
+#include <drivers/keyboard/keyboard.h>
+#include <drivers/vga/vga.h>
+#include <timer/timer.h>
 void pic_remap()
 {
     uint8_t masterMask = inb(PIC1_DATA);

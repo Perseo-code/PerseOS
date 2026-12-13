@@ -5,6 +5,7 @@ LD          := ld.lld
 ASM         := nasm
 
 CPPFLAGS      := --target=i686-unknown-elf -ffreestanding -fno-exceptions -fno-rtti -Iinclude -Ishell -g -mgeneral-regs-only #-fno-threadsafe-statics
+CFLAGS := --target=i686-unknown-elf -ffreestanding -O2 -g -Wall -Wextra -fno-builtin -fno-stack-protector -Iinclude -Ishell
 LDFLAGS     := -T linker/linker.ld
 ASMFLAGS    := -Iboot/ -f elf32
 
@@ -16,10 +17,12 @@ ISO_IMAGE   := $(DIST_DIR)/PerseOS.iso
 
 # ===== Fuentes =====
 CPP_SOURCES   := $(shell find kernel src shell -name "*.cpp")
+C_SOURCES   := $(shell find kernel src shell -name "*.c")
 ASM_SOURCES := $(shell find boot src -name "*.asm")
 
 OBJECTS := \
   $(CPP_SOURCES:%.cpp=$(BUILD_DIR)/%.o) \
+  $(C_SOURCES:%.c=$(BUILD_DIR)/%.o) \
   $(ASM_SOURCES:%.asm=$(BUILD_DIR)/%.o)
 
 # ===== Targets =====
@@ -29,6 +32,10 @@ all: $(ISO_IMAGE)
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CPPC) $(CPPFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.o : %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
 
 # ----- Compile ASM -----
 $(BUILD_DIR)/%.o: %.asm

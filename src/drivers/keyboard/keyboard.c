@@ -1,5 +1,4 @@
-#include <drivers/keyboard/keyboard.hpp>
-using namespace VIDEO;
+#include <drivers/keyboard/keyboard.h>
 static bool shiftPressed = false;
 static EnterCallback enterCallback = nullptr;
 

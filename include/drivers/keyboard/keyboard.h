@@ -1,6 +1,6 @@
 #pragma once
-#include <drivers/vga/vga.hpp>
-#include <io/io.hpp>
+#include <drivers/vga/vga.h>
+#include <io/io.h>
 
 typedef void (*EnterCallback)(const char*);
 void setEnterCallback(EnterCallback callback);

@@ -1,6 +1,5 @@
 #pragma once
-#include <drivers/vga/vga.hpp>
-using namespace VIDEO;
+#include <drivers/vga/vga.h>
 #define ISAWARNING(var) \
     print(var ? "<WARNING:>" : "<ERR:>")
 #define RAISE(type, specific, warning, str) \

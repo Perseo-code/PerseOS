@@ -1,22 +1,21 @@
 #include "kernel.hpp"
-using namespace VIDEO;
 void init() {
     clean_screen();
     idt_init();
     pic_remap();
-    PIT::init(1193);
+    init(1193);
     outb(PIC1_DATA, 0xFC);
     outb(PIC2_DATA, 0xFF);
     paging_init();
     pmm_init();
     heap_init();
     asm volatile ("sti"); // Enable interruptions
-    ramfs.init();
-    is_ramfs = true;
-    ATA* disk = (ATA*)kmalloc(sizeof(ATA));
+    //ramfs.init();
+    //is_ramfs = true;
+    //ATA* disk = (ATA*)kmalloc(sizeof(ATA));
 
-    disk->init();
-    persistent_filesystem.init(disk);
+    //disk->init();
+    //persistent_filesystem.init(disk);
 }
 
 extern "C" void kernel_main() {
