@@ -3,7 +3,7 @@ ENTRY(_start)
 SECTIONS
 {
     . = 0x100000;
-
+    kernel_start = .;
     .multiboot : {
         *(.multiboot*)
     }
@@ -28,4 +28,6 @@ SECTIONS
         *(COMMON)
         *(.bss*)
     }
+    . = ALIGN(4096);
+    kernel_end = .;
 }

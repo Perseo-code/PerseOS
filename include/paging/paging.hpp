@@ -7,7 +7,8 @@
 extern uint32_t page_directory[1024];
 extern uint32_t first_page_table[1024];
 extern uint8_t bitmap[2048];
-
+extern "C" uint8_t kernel_start;
+extern "C" uint8_t kernel_end;
 void paging_init();
 extern "C" void paging_enable(uint32_t* page_directory);
 void pmm_init();

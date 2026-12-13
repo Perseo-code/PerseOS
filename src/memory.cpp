@@ -42,6 +42,9 @@ void* kmalloc(uintptr_t size)
     size = (size + 7) & ~7;
 
     // Start looking from the beginning of the heap.
+    if (firstBlock == nullptr) {
+        return nullptr;
+    }
     BlockHeader* current = firstBlock;
     BlockHeader* last = nullptr;
     /*print("firstBlock = ");

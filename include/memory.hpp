@@ -15,8 +15,11 @@ extern BlockHeader* firstBlock;
 static uint8_t* heap_end;
 
 inline void heap_init() {
-    firstBlock = (BlockHeader*)pmm_alloc_page();
-
+    uint32_t page = pmm_alloc_page();
+    if (page == 0) {
+        return;
+    }
+    firstBlock = (BlockHeader*)page;
     firstBlock->size =
         4096 - HEADER_SIZE;
 
