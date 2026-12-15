@@ -10,5 +10,6 @@ bool streq(const char* a, const char* b);
 char* strcpy(char* a, const char* b);
 void stradd(char* dest, const char* a, const char* b);
 uint32_t strlen(const char*);
-extern "C" void* memset(void* dest, int val, unsigned long count);
-extern "C" void* memcpy(void* dest, const void* src, size_t n);
+void join(char* dest, const char* appended, size_t pos);
+void* memset(void* dest, int val, unsigned long count);
+void* memcpy(void* dest, const void* src, size_t n);

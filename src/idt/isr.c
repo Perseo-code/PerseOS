@@ -1,7 +1,7 @@
-#include <drivers/vga/vga.hpp>
-#include <io/io.hpp>
-#include <string.hpp>
-using namespace VIDEO;
+#include <drivers/vga/vga.h>
+#include <io/io.h>
+#include <string.h>
+
 static const char* const exception_messages[32] = {
     "Division By Zero",
     "Debug",
@@ -37,7 +37,7 @@ static const char* const exception_messages[32] = {
     "Reserved"
 };
 
-extern "C" void isr_handler(Registers* regs) {
+void isr_handler(struct Registers* regs) {
     //clean_screen();
 
     if (regs->int_no == 14)

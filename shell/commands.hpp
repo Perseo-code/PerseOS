@@ -1,15 +1,14 @@
 #pragma once
-#include <drivers/vga/vga.hpp>
-#include <stddef.hpp>
+#include <drivers/vga/vga.h>
+#include <stddef.h>
 #include <fs/ramfs.hpp>
-#include <timer/timer.hpp>
+#include <timer/timer.h>
 #include <fs/pfs.hpp>
-#include <string.hpp>
+#include <string.h>
 #define MAX_ARGS 15
 #define MAX_ARG_LENGTH 64
 #define MAX_ARGS_LENGTH 224
 #define MAX_CMD_LENGTH 32
-using namespace VIDEO;
 struct ParsedCommand {
     char cmd[MAX_CMD_LENGTH];
     char args[MAX_ARGS_LENGTH];
@@ -137,12 +136,12 @@ inline void getSectorData(ParsedCommand& n) {
 }
 
 inline void millis(ParsedCommand& n) {
-    print(intToString(Time::getGlobalTimer()));
+    print(intToString(getGlobalTimer()));
     print("\n");
 }
 
 inline void seconds(ParsedCommand& n) {
-    print(intToString(Time::seconds()));
+    print(intToString(seconds()));
     print("\n");
 }
 

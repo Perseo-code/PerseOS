@@ -1,12 +1,12 @@
-#include <string.hpp>
+#include <string.h>
 
 #include <stdint.h>
-
+#define MAX_U32 0xFFFFFFFF
 // Convierte una cadena (decimal o hexadecimal "0x") a uint32_t.
 // Devuelve true en 'ok' si el número es válido y no desborda los 32 bits.
-uint32_t stringToUInt32(const char* str, bool* ok = nullptr) {
+uint32_t stringToUInt32(const char* str, bool* ok) {
     if (ok) *ok = false;
-    if (str == nullptr) return 0;
+    if (str == NULL) return 0;
 
     // 1. Saltar espacios iniciales
     while (*str == ' ' || *str == '\t' || *str == '\n') {
@@ -26,7 +26,7 @@ uint32_t stringToUInt32(const char* str, bool* ok = nullptr) {
 
     uint32_t result = 0;
     bool hasDigits = false;
-    constexpr uint32_t MAX_U32 = 0xFFFFFFFF;
+    
 
     // 4. Convertir dígito a dígito comprobando overflow
     while (*str != '\0') {
@@ -60,9 +60,9 @@ uint32_t stringToUInt32(const char* str, bool* ok = nullptr) {
 
 
 
-int32_t stringToInt(const char* str, bool* ok = nullptr) {
+int32_t stringToInt(const char* str, bool* ok) {
     if (ok) *ok = false;
-    if (str == nullptr) return 0;
+    if (str == NULL) return 0;
 
     // 1. Saltar espacios iniciales
     while (*str == ' ' || *str == '\t' || *str == '\n') {
@@ -234,7 +234,17 @@ bool streq(const char* a, const char* b)
     return *a == *b;
 }
 
-extern "C" void* memset(void* dest, int val, unsigned long count) {
+void join(char* dest, const char* appended, size_t pos) {
+    size_t appended_size = strlen(appended);
+    size_t dest_size = strlen(dest) + 1;
+    if (pos + appended_size > dest_size) return;
+    for (size_t written = 0; written < appended_size; written++) {
+        dest[pos + written] = appended[written];
+    }
+}
+
+
+void* memset(void* dest, int val, unsigned long count) {
     unsigned char* ptr = (unsigned char*)dest;
     while (count-- > 0) {
         *ptr++ = (unsigned char)val;
@@ -242,7 +252,7 @@ extern "C" void* memset(void* dest, int val, unsigned long count) {
     return dest;
 }
 
-extern "C" void* memcpy(void* dest, const void* src, size_t n) {
+void* memcpy(void* dest, const void* src, size_t n) {
     uint8_t* d = (uint8_t*)dest;
     const uint8_t* s = (const uint8_t*)src;
 

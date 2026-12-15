@@ -1,11 +1,11 @@
-#include <idt/idt.hpp>
+#include <idt/idt.h>
 
 #define IRQ_LIST(X) \
     X(0)  X(1)  X(2)  X(3)  \
     X(4)  X(5)  X(6)  X(7)  \
     X(8)  X(9)  X(10) X(11) \
     X(12) X(13) X(14) X(15)
-#define DECLARE_IRQ(n) extern "C" void irq##n();
+#define DECLARE_IRQ(n) void irq##n();
 
 IRQ_LIST(DECLARE_IRQ)
 
@@ -20,7 +20,7 @@ IRQ_LIST(DECLARE_IRQ)
     X(20) X(21) X(22) X(23) \
     X(24) X(25) X(26) X(27) \
     X(28) X(29) X(30) X(31)
-#define DECLARE_ISR(n) extern "C" void isr##n();
+#define DECLARE_ISR(n) void isr##n();
 
 ISR_LIST(DECLARE_ISR)
 
@@ -28,7 +28,7 @@ ISR_LIST(DECLARE_ISR)
 #define SET_IRQ(n) idt_set_gate(32 + n, (uint32_t)irq##n, 0x08, 0x8E);
 #define SET_ISR(n) idt_set_gate(n, (uint32_t)isr##n, 0x08, 0x8E);
 
-IDTEntry idt[256];              
+struct IDTEntry idt[256];              
 
 void idt_init() {
     // Configure idt's size

@@ -1,4 +1,4 @@
-#include <paging/paging.hpp>
+#include <paging/paging.h>
 //#include <drivers/vga/vga.hpp>
 //#include <string.hpp>
 uint8_t bitmap[2048];

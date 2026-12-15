@@ -5,7 +5,7 @@
 #include <stack.hpp>
 #include <string.h>
 #include <stddef.h>
-#include <error/error.hpp>
+#include <error/error.h>
 #include <drivers/vga/vga.h>
 class RamFS
 {
@@ -55,12 +55,12 @@ public:
         ParentResult p = resolveParent(n, root, current, err);
 
         if (err) {
-            RAISE(FSError, ERR_PARENT_NOT_FOUND, false, n);
+            RAISE(FSERR, ERR_PARENT_NOT_FOUND, false, n);
             return;
         }
         if (p.parent == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, n);
+            RAISE(FSERR, ERR_NULLPTR, false, n);
             return;
         }
         FSNode* newDir = createNode(p.name, Folder, p.parent, 0, nullptr, nullptr, nullptr);
@@ -78,7 +78,7 @@ public:
         {
             if (findNode(p.name, current, p.parent, false))
             {
-                RAISE(FSError, ERR_ALREADY_EXISTS, false, p.name);
+                RAISE(FSERR, ERR_ALREADY_EXISTS, false, p.name);
                 return;
             }
 
@@ -122,12 +122,12 @@ public:
         FSNode* dir = resolvePath(n, root, current);
 
         if (dir == nullptr) {
-            RAISE(FSError, ERR_NULLPTR, false, n);
+            RAISE(FSERR, ERR_NULLPTR, false, n);
             return;
         }
 
         if (dir->type != Folder) {
-            RAISE(FSError, ERR_NOT_A_FOLDER, false, n);
+            RAISE(FSERR, ERR_NOT_A_FOLDER, false, n);
             return;
         }
 
@@ -165,11 +165,11 @@ public:
         bool err = false;
         ParentResult p = resolveParent(n, root, current, err);
         if (err) {
-            RAISE(FSError, ERR_RESOLVE, false, "");
+            RAISE(FSERR, ERR_RESOLVE, false, "");
             return;
         }
         if (p.parent == nullptr) {
-            RAISE(FSError, ERR_NULLPTR, false, n);
+            RAISE(FSERR, ERR_NULLPTR, false, n);
             return;
         }
 
@@ -185,7 +185,7 @@ public:
         {
             if (findNode(p.name, current, p.parent, false))
             {
-                RAISE(FSError, ERR_ALREADY_EXISTS, false, "");
+                RAISE(FSERR, ERR_ALREADY_EXISTS, false, "");
                 return;
             }
 
@@ -198,7 +198,7 @@ public:
         FSNode* dir = resolvePath(n, root, current);
         if (dir == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, n);
+            RAISE(FSERR, ERR_NULLPTR, false, n);
             return;
         }
 
@@ -219,7 +219,7 @@ public:
     {
         if (filename == nullptr || content == nullptr)
         {
-            RAISE(GenericError, ERR_INVALID_ARGS, false, "");
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
             return;
         }
 
@@ -227,7 +227,7 @@ public:
 
         if (file == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, filename);
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
             return;
         }
         uint32_t len = 0;
@@ -248,7 +248,7 @@ public:
             print("\n");*/
             if (file->data == nullptr)
             {
-                RAISE(GenericError, ERR_OUT_OF_MEMORY, false, "");
+                RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
                 return;
             }
             strcpy(file->data, content);
@@ -272,7 +272,7 @@ public:
 
             if (temp == nullptr)
             {
-                RAISE(GenericError, ERR_OUT_OF_MEMORY, false, "");
+                RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
                 return;
             }
 
@@ -297,20 +297,20 @@ public:
     {
         if (filename == nullptr)
         {
-            RAISE(GenericError, ERR_INVALID_ARGS, false, "");
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
             return;
         }
 
         FSNode* file = resolvePath(filename, root, current);
         if (file == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, filename);
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
             return;
         }
 
         if (file->type != File)
         {
-            RAISE(FSError, ERR_NOT_A_FILE, false, file->name);
+            RAISE(FSERR, ERR_NOT_A_FILE, false, file->name);
             return;
         }
 
@@ -327,14 +327,14 @@ public:
     {
         if (filename == nullptr)
         {
-            RAISE(GenericError, ERR_INVALID_ARGS, false, "");
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
             return;
         }
         FSNode* file = resolvePath(filename, root, current);
 
         if (file == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, filename);
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
             return;
         }
 
@@ -352,7 +352,7 @@ public:
     {
         if (filename == nullptr)
         {
-            RAISE(GenericError, ERR_INVALID_ARGS, false, "");
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
             return;
         }
 
@@ -360,7 +360,7 @@ public:
 
         if (node == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, filename);
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
             return;
         }
         if (recursive && node->type == Folder)
@@ -370,7 +370,7 @@ public:
         }
         if (node->type != File)
         {
-            RAISE(FSError, ERR_NOT_A_FILE, false, filename);
+            RAISE(FSERR, ERR_NOT_A_FILE, false, filename);
             return;
         }
         destroyNode(node);
@@ -380,25 +380,25 @@ public:
     {
         if (dirname == nullptr)
         {
-            RAISE(GenericError, ERR_INVALID_ARGS, false, "");
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
             return;
         }
 
         FSNode *folderToRemove = resolvePath(dirname, root, current);
         if (folderToRemove == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, dirname);
+            RAISE(FSERR, ERR_NULLPTR, false, dirname);
             return;
         }
 
         if (folderToRemove->type != Folder)
         {
-            RAISE(FSError, ERR_NOT_A_FOLDER, false, dirname);
+            RAISE(FSERR, ERR_NOT_A_FOLDER, false, dirname);
             return;
         }
         if (folderToRemove->firstChild != nullptr)
         {
-            RAISE(FSError, ERR_DIRECTORY_NOT_EMPTY, false, dirname);
+            RAISE(FSERR, ERR_DIRECTORY_NOT_EMPTY, false, dirname);
             return;
         }
         destroyNode(folderToRemove);
@@ -430,7 +430,7 @@ public:
         FSNode *node = resolvePath(name, root, current);
         if (node == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, name);
+            RAISE(FSERR, ERR_NULLPTR, false, name);
             return;
         }
 
@@ -442,25 +442,25 @@ public:
         FSNode *node = resolvePath(name, root, current);
         if (node == nullptr && destiny == nullptr)
         {
-            RAISE(GenericError, ERR_INVALID_ARGS, false, "");
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
             return;
         }
         
         bool err = false;
         ParentResult dest = resolveParent(destiny, root, current, err);
         if (err) {
-            RAISE(FSError, ERR_PARENT_NOT_FOUND, false, destiny);
+            RAISE(FSERR, ERR_PARENT_NOT_FOUND, false, destiny);
             return;
         }
 
         if (node == nullptr)
         {
-            RAISE(FSError, ERR_NOT_FOUND, false, name);
+            RAISE(FSERR, ERR_NOT_FOUND, false, name);
             return;
         }
         if (findNode(dest.name, current, dest.parent, false) != nullptr)
         {
-            RAISE(FSError, ERR_ALREADY_EXISTS, false, dest.name);
+            RAISE(FSERR, ERR_ALREADY_EXISTS, false, dest.name);
             return;
         }
 
@@ -475,7 +475,7 @@ public:
         {
            if (findNode(dest.name, current, dest.parent, false))
             {
-                RAISE(FSError, ERR_ALREADY_EXISTS, false, dest.name);
+                RAISE(FSERR, ERR_ALREADY_EXISTS, false, dest.name);
                 return;
             }
 
@@ -488,7 +488,7 @@ public:
         FSNode *node = resolvePath(name, root, current);
         if (node == nullptr)
         {
-            RAISE(FSError, ERR_NULLPTR, false, name);
+            RAISE(FSERR, ERR_NULLPTR, false, name);
             return;
         }
 

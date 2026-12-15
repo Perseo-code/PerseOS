@@ -26,9 +26,9 @@ inline PFSSuperblock* createSuperBlock(uint32_t root_lba, uint32_t total_sectors
 class PFS {
 private:
     struct ATA* disk;
-    PFSSuperblock* superblock;
-    PFSNode* root;
-    PFSNode* current;
+    struct PFSSuperblock* superblock;
+    struct PFSNode* root;
+    struct PFSNode* current;
     uint32_t lba;
 public:
     void init(struct ATA* disk) {
@@ -46,7 +46,7 @@ public:
     void format();
     void mount();
     void create(const char* path, Mode mode);
-    PFSNode* open(const char* path, Mode mode);
+    struct PFSNode* open(const char* path, Mode mode);
     void mdir(const char* path, Mode mode);
     void ls(const char* path);
     void cd(const char* path);
@@ -54,7 +54,7 @@ public:
     void updateSuperblock();
     void getSectorData(uint32_t sector);
     void pwd();
-    PFSNode* getCurrent() {return current;}
+    struct PFSNode* getCurrent() {return current;}
 };
 }
 

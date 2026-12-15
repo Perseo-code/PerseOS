@@ -1,6 +1,6 @@
 #pragma once
 #include <io/io.h>
-#include <error/error.hpp>
+#include <error/error.h>
 #include <stdint.h>
 #include <timer/timer.h>
 #include <stdbool.h>

@@ -1,17 +1,18 @@
 #pragma once
 #include <stdint.h>
 #include <paging/paging.h>
+#include <stddef.h>
 //#include <drivers/vga/vga.hpp>
 struct BlockHeader {
     uint32_t size;
     bool free;
-    BlockHeader* next;
+    struct BlockHeader* next;
 };
 
-constexpr uintptr_t HEADER_SIZE =
-    (sizeof(BlockHeader) + 7) & ~7;
+#define HEADER_SIZE \
+    (sizeof(struct BlockHeader) + 7) & ~7;
 static uint8_t* heap_start;
-extern BlockHeader* firstBlock;
+extern struct BlockHeader* firstBlock;
 static uint8_t* heap_end;
 
 inline void heap_init() {
@@ -19,12 +20,12 @@ inline void heap_init() {
     if (page == 0) {
         return;
     }
-    firstBlock = (BlockHeader*)page;
+    firstBlock = (struct BlockHeader*)page;
     firstBlock->size =
         4096 - HEADER_SIZE;
 
     firstBlock->free = true;
-    firstBlock->next = nullptr;
+    firstBlock->next = NULL;
 }
 void* kmalloc(uintptr_t size);
 void kfree(void*);

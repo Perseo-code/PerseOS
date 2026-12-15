@@ -1,9 +1,18 @@
 #pragma once
 #include <drivers/vga/vga.h>
+#include <memory.h>
 #define ISAWARNING(var) \
     print(var ? "<WARNING:>" : "<ERR:>")
 #define RAISE(type, specific, warning, str) \
-    type(specific, warning, str).raise()
+    raise(create_err(type, specific, warning, str))
+
+
+typedef enum AllErrTypes {
+    GENERICERR,
+    FSERR,
+    SHELLERR,
+    DEVICEERR
+} AllErrTypes;
 
 typedef enum {
     ERR_INVALID_ARGS,
@@ -82,7 +91,7 @@ typedef enum
     SHELL_END
 } ShellErr;
 
-inline const char* const ShellMsg[SHELL_END] {
+inline const char* ShellMsg[SHELL_END] = {
     "Unknown Command",
     "Invalid Syntax",
     "Missing Quote"
@@ -103,7 +112,7 @@ typedef enum {
     DEVICE_END
 } DeviceErr;
 
-inline const char* DeviceMsg[DEVICE_END] {
+inline const char* DeviceMsg[DEVICE_END] = {
     "Device Not Found",
     "Device Busy",
     "Device Read Failed",
@@ -115,19 +124,43 @@ inline const char* DeviceMsg[DEVICE_END] {
     "Timeout"
 };
 
+typedef struct Error {
+    AllErrTypes type;
+    uint8_t err;
+    bool warning;
+    char* args;
+} Error;
+
+inline Error* create_err(AllErrTypes type, uint8_t err, bool warning, const char* args) {
+    Error* result = kmalloc(sizeof(Error));
+    result->type = type;
+    result->err = err;
+    result->warning = warning;
+    if (args != NULL) {
+        result->args = kmalloc(strlen(args) + 1);
+        strcpy(result->args, args);
+    } else {
+        result->args = NULL;
+    }
+
+    return result;
+}
+
+void raise(Error*);
+
+/*
 class Error {
 public:
     virtual void raise() = 0;
 };
 
-
 class GenericError : Error {
     ErrGeneric err;
     bool warning;
-    string args;
-    void print_err(string msg) {
+    char* args;
+    void print_err(char* msg) {
         print(msg);
-        if (args.empty()) {
+        if (strlen(msg) == 0) {
             print("\n");
             return;
         }
@@ -136,7 +169,7 @@ class GenericError : Error {
         print("\n");
     }
 public:
-    GenericError(ErrGeneric eg, bool w, string a = "") : err(eg), warning(w), args(a) {}
+    GenericError(ErrGeneric eg, bool w, char* a = "") : err(eg), warning(w), args(a) {}
     void raise() override {
         ISAWARNING(warning);
         print_err(GenericMsg[err]);
@@ -146,10 +179,10 @@ public:
 class ShellError : Error {
     ShellErr err;
     bool warning;
-    string args;
-    void print_err(string msg) {
+    char* args;
+    void print_err(char* msg) {
         print(msg);
-        if (args.empty()) {
+        if (strlen(msg) == 0) {
             print("\n");
             return;
         }
@@ -158,7 +191,7 @@ class ShellError : Error {
         print("\n");
     }
 public:
-    ShellError(ShellErr se, bool w, string cmdname = "") : err(se), warning(w), args(cmdname) {}
+    ShellError(ShellErr se, bool w, char* cmdname = "") : err(se), warning(w), args(cmdname) {}
     void raise() override {
         ISAWARNING(warning);
         print_err(ShellMsg[err]);
@@ -168,15 +201,15 @@ public:
 class FSError : Error {
     FSErr err;
     bool warning;
-    string args;
-    void print_err(string msg) {
+    char* args;
+    void print_err(char* msg) {
         print(msg);
         print(" : ");
         print(args);
         print("\n");
     }
 public:
-    FSError(FSErr e, bool w, string a = "") : err(e), warning(w), args(a) {}
+    FSError(FSErr e, bool w, char* a = "") : err(e), warning(w), args(a) {}
     void raise() override {
         ISAWARNING(warning);
         print_err(FSMsg[err]);        
@@ -186,10 +219,10 @@ public:
 class DeviceError : Error {
     DeviceErr err;
     bool warning;
-    string args;
-    void print_err(string msg) {
+    char* args;
+    void print_err(char* msg) {
         print(msg);
-        if (args.empty()) {
+        if (strlen(msg) == 0) {
             print("\n");
             return;
         }
@@ -198,9 +231,10 @@ class DeviceError : Error {
         print("\n");
     }
 public:
-    DeviceError(DeviceErr e, bool w, string a = "") : err(e), warning(w), args(a) {}
+    DeviceError(DeviceErr e, bool w, char* a = "") : err(e), warning(w), args(a) {}
     void raise() override {
         ISAWARNING(warning);
         print_err(DeviceMsg[err]);
     }
 };
+*/

@@ -1,5 +1,5 @@
 #pragma once
-#include <stdint.hpp>
+#include <stdint.h>
 
 struct IDTEntry { // Similar to the GDT
     uint16_t offset_low;
@@ -15,8 +15,8 @@ struct IDTR {
 } __attribute__((packed));
 
 
-extern IDTEntry idt[256];
-static IDTR idtr;
+extern struct IDTEntry idt[256];
+static struct IDTR idtr;
 void idt_set_gate(
     uint8_t vector,
     uint32_t handler,
@@ -25,4 +25,4 @@ void idt_set_gate(
 
 
 void idt_init(); // Start the idt
-extern "C" void idt_load(IDTR*); // Load the IDT using the function from the stub
+void idt_load(struct IDTR*); // Load the IDT using the function from the stub

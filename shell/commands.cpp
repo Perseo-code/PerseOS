@@ -1,5 +1,5 @@
 #include "commands.hpp"
-
+#include <string.h>
 void ParsedCommand::tokenize() {
     argc = 0;
     int i = 0;
@@ -43,7 +43,7 @@ void ParsedCommand::tokenize() {
         }
         
         if (inQuotes) {
-            RAISE(ShellError, ERR_MISSING_QUOTE, true, nullptr);
+            RAISE(SHELLERR, ERR_MISSING_QUOTE, true, nullptr);
             inQuotes = false;
         }
         argv[argc][j] = '\0';
@@ -80,9 +80,15 @@ ParsedCommand cmd_cutter(const char* command){
 void help(ParsedCommand& n) {  
     print("Commands: \n");
     for (int i = 0; i < CMDS; i++) {
-        string num = commands[i].name;
-        num.join(" -> ");
-        num.join(commands[i].description);
+        size_t command_name = strlen(commands[i].name) + 1;
+        size_t command_desc = strlen(commands[i].description) + 1;
+        size_t num_size = command_name + command_desc;
+        char* num = (char*)kmalloc(num_size);
+        memset(num, 32, num_size);
+        strcpy(num, commands[i].name);
+        join(num, " -> ", command_name - 1);
+        size_t current = command_name + 4;
+        join(num, commands[i].description, current);
         print(num);
         print("\n");
     }
@@ -105,12 +111,17 @@ void man(ParsedCommand& name) {
         return;
     }
 
-    string num = commands[i].name;
-    num.join(" -> ");
-    num.join(commands[i].description);
+    size_t command_name = strlen(commands[i].name) + 1;
+    size_t command_desc = strlen(commands[i].description) + 1;
+    size_t num_size = command_name + command_desc;
+    char* num = (char*)kmalloc(num_size);
+    memset(num, 32, num_size);
+    strcpy(num, commands[i].name);
+    join(num, " -> ", command_name - 1);
+    size_t current = command_name + 4;
+    join(num, commands[i].description, current);
     print(num);
     print("\n");
-    return;
 }
 
 void echo(ParsedCommand& whattoprint) {
