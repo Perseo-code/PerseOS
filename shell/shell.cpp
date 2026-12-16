@@ -1,5 +1,6 @@
 #include "shell.hpp"
-#include "error/error.hpp"
+#include <string.h>
+#include "error/error.h"
 #include "commands.hpp"
 
 void printShell() {

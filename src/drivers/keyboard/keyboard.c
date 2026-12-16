@@ -1,6 +1,6 @@
 #include <drivers/keyboard/keyboard.h>
 static bool shiftPressed = false;
-static EnterCallback enterCallback = nullptr;
+static EnterCallback enterCallback = NULL;
 
 void setEnterCallback(EnterCallback callback) {
     enterCallback = callback;
@@ -20,7 +20,7 @@ void readKey() {
             return;
         // Enter pressed
         case 28:
-            putchar('\n');
+            putchar('\n', VGA_WHITE);
             inputBuffer[input_length] = '\0';
 
             if (enterCallback)
@@ -60,5 +60,5 @@ void readKey() {
     }
     if (c)
         inputBuffer[input_length++] = c;
-        putchar(c);
+        putchar(c, VGA_WHITE);
 }

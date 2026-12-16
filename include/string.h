@@ -2,6 +2,10 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 const char* intToString(int value);
 const char* hexToString(uint32_t value);
 uint32_t stringToUInt32(const char* str, bool* ok);
@@ -13,3 +17,7 @@ uint32_t strlen(const char*);
 void join(char* dest, const char* appended, size_t pos);
 void* memset(void* dest, int val, unsigned long count);
 void* memcpy(void* dest, const void* src, size_t n);
+
+#ifdef __cplusplus
+}
+#endif

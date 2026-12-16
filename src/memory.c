@@ -1,14 +1,36 @@
 #include <memory.h>
 #include <drivers/vga/vga.h>
+#include <stdbool.h>
 
-BlockHeader* firstBlock = nullptr;
+#define HEADER_SIZE \
+    ((sizeof(struct BlockHeader) + 7u) & ~7u)
+#define PAGE_SIZE 4096
+struct BlockHeader {
+    uint32_t size;
+    bool free;
+    struct BlockHeader* next;
+};
 
+struct BlockHeader* firstBlock = NULL;
 
-void* allocateFromBlock(BlockHeader* block, uintptr_t size) {
+void heap_init() {
+    uint32_t page = pmm_alloc_page();
+    if (page == 0) {
+        return;
+    }
+    firstBlock = (struct BlockHeader*)page;
+    firstBlock->size =
+        4096 - HEADER_SIZE;
+
+    firstBlock->free = true;
+    firstBlock->next = NULL;
+}
+
+void* allocateFromBlock(struct BlockHeader* block, uintptr_t size) {
     if (block->size >= size + HEADER_SIZE + 8)
     {
-        BlockHeader* newBlock =
-            (BlockHeader*)
+        struct BlockHeader* newBlock =
+            (struct BlockHeader*)
             (
                 (uint8_t*)block
                 + HEADER_SIZE
@@ -43,16 +65,16 @@ void* kmalloc(uintptr_t size)
     size = (size + 7) & ~7;
 
     // Start looking from the beginning of the heap.
-    if (firstBlock == nullptr) {
-        return nullptr;
+    if (firstBlock == NULL) {
+        return NULL;
     }
-    BlockHeader* current = firstBlock;
-    BlockHeader* last = nullptr;
+    struct BlockHeader* current = firstBlock;
+    struct BlockHeader* last = NULL;
     /*print("firstBlock = ");
     print(hexToString((uint32_t)firstBlock));
     print("\n");
 
-    if (firstBlock != nullptr) {
+    if (firstBlock != NULL) {
         print("size = ");ough?
         if (current->free && current->size >= size)
         {
@@ -63,7 +85,7 @@ void* kmalloc(uintptr_t size)
         print(firstBlock->free ? "true\n" : "false\n");
     }*/
     // Walk through every current.
-    while (current != nullptr)
+    while (current != NULL)
     {
         // Is this current free and large enough?
         if (current->free && current->size >= size)
@@ -83,14 +105,14 @@ void* kmalloc(uintptr_t size)
 
     if (page == 0) {
         // Out of physical memory
-        return nullptr;
+        return NULL;
     }
     
-    BlockHeader* newBlock = (BlockHeader*)page;
+    struct BlockHeader* newBlock = (struct BlockHeader*)page;
 
     newBlock->size = PAGE_SIZE - HEADER_SIZE;
     newBlock->free = true;
-    newBlock->next = nullptr;
+    newBlock->next = NULL;
 
     // Add it to the linked list
     if (last->free)
@@ -108,15 +130,15 @@ void* kmalloc(uintptr_t size)
 
 void kfree(void* ptr)
 {
-    // Freeing nullptr does nothing.
-    if (ptr == nullptr)
+    // Freeing NULL does nothing.
+    if (ptr == NULL)
         return;
 
     // The user pointer points AFTER the header.
     //
     // Move backwards to recover it.
-    BlockHeader* current =
-        (BlockHeader*)
+    struct BlockHeader* current =
+        (struct BlockHeader*)
         (
             (uint8_t*)ptr
             - HEADER_SIZE
@@ -148,16 +170,16 @@ void kfree(void* ptr)
 
 void* krealloc(void* ptr, size_t newSize) {
     // Reallocate the selection.
-    if (ptr == nullptr) {
+    if (ptr == NULL) {
         return kmalloc(newSize);
     }
 
     if (newSize == 0) {
         kfree(ptr);
-        return nullptr;
+        return NULL;
     }
 
-    BlockHeader* current = (BlockHeader*)((uint8_t*)ptr - HEADER_SIZE);
+    struct BlockHeader* current = (struct BlockHeader*)((uint8_t*)ptr - HEADER_SIZE);
     
     size_t alignedNewSize = (newSize + 7) & ~7;
     if (alignedNewSize <= current->size) {
@@ -166,7 +188,7 @@ void* krealloc(void* ptr, size_t newSize) {
         if (current->size >= alignedNewSize + HEADER_SIZE + 8) {
             
             char* current_payload_start = (char*)current + HEADER_SIZE;
-            BlockHeader* next_free_current = (BlockHeader*)(current_payload_start + alignedNewSize);
+            struct BlockHeader* next_free_current = (struct BlockHeader*)(current_payload_start + alignedNewSize);
 
             next_free_current->size = current->size - alignedNewSize - HEADER_SIZE;
             next_free_current->free = true;
@@ -179,7 +201,7 @@ void* krealloc(void* ptr, size_t newSize) {
         return ptr; 
     }
 
-    if (current->next != nullptr && current->next->free && (current->size + HEADER_SIZE + current->next->size) >= newSize) {
+    if (current->next != NULL && current->next->free && (current->size + HEADER_SIZE + current->next->size) >= newSize) {
         current->size += HEADER_SIZE + current->next->size;
         current->next = current->next->next;
 
@@ -187,7 +209,7 @@ void* krealloc(void* ptr, size_t newSize) {
     }
 
     void* new_ptr = kmalloc(newSize);
-    if (new_ptr == nullptr) return nullptr;
+    if (new_ptr == NULL) return NULL;
 
     memcpy(new_ptr, ptr, current->size);
 

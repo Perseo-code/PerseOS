@@ -48,3 +48,35 @@ void pmm_free_page(uint32_t addr)
 {
     clearBit(addr / PAGE_SIZE);
 }
+
+/*
+
+TODO: Implement dynamic page table allocation.
+Current architecture:
+32-bit x86.
+Classic non-PAE paging.
+1024 Page Directory entries.
+1024 Page Table entries per directory entry.
+4 KiB pages.
+Currently only the first 4 MiB are identity-mapped.
+Tasks:
+Implement dynamic Page Table allocation.
+Allocate a physical page for a new Page Table using the PMM.
+Make the allocated physical page accessible to the kernel.
+Initialize all 1024 entries to zero.
+Install the Page Table's physical address into the
+appropriate Page Directory entry.
+Set the required flags (Present, Writable, etc.).
+Implement virtual-to-physical page mapping.
+Handle existing mappings and allocation failures.
+Invalidate the relevant TLB entry after changing mappings.
+IMPORTANT:
+The PMM currently tracks 64 MiB.
+The PMM reserves the first 1 MiB.
+The current paging setup maps only 4 MiB.
+Physical memory addresses are currently being treated
+as directly accessible pointers.
+This assumption must be addressed before dynamically
+accessing page tables outside the mapped region.
+After implementing paging, revisit the kernel heap. 
+*/

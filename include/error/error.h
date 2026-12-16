@@ -6,7 +6,9 @@
 #define RAISE(type, specific, warning, str) \
     raise(create_err(type, specific, warning, str))
 
-
+#ifdef __cplusplus
+extern "C" {
+#endif
 typedef enum AllErrTypes {
     GENERICERR,
     FSERR,
@@ -131,110 +133,10 @@ typedef struct Error {
     char* args;
 } Error;
 
-inline Error* create_err(AllErrTypes type, uint8_t err, bool warning, const char* args) {
-    Error* result = kmalloc(sizeof(Error));
-    result->type = type;
-    result->err = err;
-    result->warning = warning;
-    if (args != NULL) {
-        result->args = kmalloc(strlen(args) + 1);
-        strcpy(result->args, args);
-    } else {
-        result->args = NULL;
-    }
-
-    return result;
-}
+Error* create_err(AllErrTypes type, uint8_t err, bool warning, const char* args);
 
 void raise(Error*);
 
-/*
-class Error {
-public:
-    virtual void raise() = 0;
-};
-
-class GenericError : Error {
-    ErrGeneric err;
-    bool warning;
-    char* args;
-    void print_err(char* msg) {
-        print(msg);
-        if (strlen(msg) == 0) {
-            print("\n");
-            return;
-        }
-        print(" : ");
-        print(args);
-        print("\n");
-    }
-public:
-    GenericError(ErrGeneric eg, bool w, char* a = "") : err(eg), warning(w), args(a) {}
-    void raise() override {
-        ISAWARNING(warning);
-        print_err(GenericMsg[err]);
-    }
-};
-
-class ShellError : Error {
-    ShellErr err;
-    bool warning;
-    char* args;
-    void print_err(char* msg) {
-        print(msg);
-        if (strlen(msg) == 0) {
-            print("\n");
-            return;
-        }
-        print(" : ");
-        print(args);
-        print("\n");
-    }
-public:
-    ShellError(ShellErr se, bool w, char* cmdname = "") : err(se), warning(w), args(cmdname) {}
-    void raise() override {
-        ISAWARNING(warning);
-        print_err(ShellMsg[err]);
-    }
-};
-
-class FSError : Error {
-    FSErr err;
-    bool warning;
-    char* args;
-    void print_err(char* msg) {
-        print(msg);
-        print(" : ");
-        print(args);
-        print("\n");
-    }
-public:
-    FSError(FSErr e, bool w, char* a = "") : err(e), warning(w), args(a) {}
-    void raise() override {
-        ISAWARNING(warning);
-        print_err(FSMsg[err]);        
-    }
-}; 
-
-class DeviceError : Error {
-    DeviceErr err;
-    bool warning;
-    char* args;
-    void print_err(char* msg) {
-        print(msg);
-        if (strlen(msg) == 0) {
-            print("\n");
-            return;
-        }
-        print(" : ");
-        print(args);
-        print("\n");
-    }
-public:
-    DeviceError(DeviceErr e, bool w, char* a = "") : err(e), warning(w), args(a) {}
-    void raise() override {
-        ISAWARNING(warning);
-        print_err(DeviceMsg[err]);
-    }
-};
-*/
+#ifdef __cplusplus
+}
+#endif

@@ -3,7 +3,7 @@
 #include <string.h>
 #define VGA_HEIGHT 25
 #define VGA_WIDTH 80
-#define VGA_BLACK 0x07
+#define VGA_WHITE 0x07
 static volatile uint16_t* VGA = (volatile uint16_t*)0xB8000;
 
 void putchar(const char, const uint8_t);

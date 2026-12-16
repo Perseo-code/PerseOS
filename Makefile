@@ -31,11 +31,11 @@ all: $(ISO_IMAGE)
 # ----- Compile C++ -----
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
-	$(CPPC) $(CPPFLAGS) -c $< -o $@
+	$(CPPC) -x c++ $(CPPFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/%.o : %.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) -x c $(CFLAGS) -c $< -o $@
 
 # ----- Compile ASM -----
 $(BUILD_DIR)/%.o: %.asm

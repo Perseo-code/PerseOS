@@ -1,5 +1,5 @@
 #pragma once
-#include <drivers/keyboard/keyboard.hpp>
+#include <drivers/keyboard/keyboard.h>
 #include "commands.hpp"
 
 void shell_init();
