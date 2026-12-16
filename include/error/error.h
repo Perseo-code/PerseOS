@@ -13,7 +13,8 @@ typedef enum AllErrTypes {
     GENERICERR,
     FSERR,
     SHELLERR,
-    DEVICEERR
+    DEVICEERR,
+    MEMERR
 } AllErrTypes;
 
 typedef enum {
@@ -57,7 +58,6 @@ typedef enum {
 
     // Resolve Err
     ERR_RESOLVE,
-    ERR_NULLPTR,
     FS_END
 } FSErr;
 
@@ -81,7 +81,6 @@ inline const char* FSMsg[FS_END] = {
     "Copy into self",
     "Move into self",
     "Error when resolving the path",
-    "Does not exist"
 };
 
 typedef enum
@@ -124,6 +123,17 @@ inline const char* DeviceMsg[DEVICE_END] = {
     "Sector out of range",
     "Full disk",
     "Timeout"
+};
+
+typedef enum {
+    ERR_NULLPTR,
+    ERR_INVALID_PARAMS_VMM,
+    MEM_END
+} MemoryErr;
+
+inline const char* MemoryMsg[MEM_END] = {
+    "Null pointer",
+    "Couldn't create virtual address: Invalid Parameters"
 };
 
 typedef struct Error {

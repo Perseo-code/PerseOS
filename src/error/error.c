@@ -37,6 +37,9 @@ void raise(Error* err) {
             case DEVICEERR:
                 msg = DeviceMsg[err->err];
                 break;
+            case MEMERR:
+                msg = MemoryMsg[err->err];
+                break;
         }
     }
 }

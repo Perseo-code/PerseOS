@@ -1,4 +1,5 @@
 #include <paging/paging.h>
+#include <error/error.h>
 //#include <drivers/vga/vga.hpp>
 //#include <string.hpp>
 uint8_t bitmap[2048];
@@ -30,6 +31,15 @@ void pmm_init()
         clearBit(i);
     for (uint32_t i = 0; i < 256; i++)
         setBit(i);
+}
+
+uint32_t vmm_create_virtual_addr(uint16_t directory_index, uint16_t table_index, uint16_t offset) {
+    if (directory_index > 0x03FF || table_index > 0x03FF || offset > 0x0FFF) {
+        RAISE(MEMERR, ERR_INVALID_PARAMS_VMM, false, NULL);
+        return 0;
+    }
+    uint32_t result = ((uint32_t)directory_index << (10 + 12)) | ((uint32_t)table_index << 12) | ((uint32_t)offset);
+    return result;
 }
 
 uint32_t pmm_alloc_page()
