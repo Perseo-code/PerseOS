@@ -2,7 +2,8 @@
 #include <error/error.h>
 //#include <drivers/vga/vga.hpp>
 //#include <string.hpp>
-uint8_t bitmap[2048];
+#define MAX_FRAMES 2048
+uint8_t bitmap[MAX_FRAMES];
 uint32_t page_directory[1024] __attribute__((aligned(4096)));
 uint32_t first_page_table[1024] __attribute__((aligned(4096)));
 
@@ -56,9 +57,13 @@ uint32_t pmm_alloc_page()
     return 0;
 }
 
-void pmm_free_page(uint32_t addr)
+bool pmm_free_page(uint32_t addr)
 {
+    if (!(addr % PAGE_SIZE == 0)) return false;
+    if (addr / PAGE_SIZE >= MAX_FRAMES) return false;
+    if (!testBit(addr / PAGE_SIZE)) return false;
     clearBit(addr / PAGE_SIZE);
+    return true;
 }
 
 /*
