@@ -6,8 +6,6 @@ uint8_t bitmap[2048];
 uint32_t page_directory[1024] __attribute__((aligned(4096)));
 uint32_t first_page_table[1024] __attribute__((aligned(4096)));
 
-const uint32_t RESERVE_AFTER = 0x100000;
-
 void paging_init() {
     for (uint32_t i = 0; i < 1024; i++)
     {
@@ -29,6 +27,10 @@ void pmm_init()
         bitmap[i] = 0xFF;
     for (uint32_t i = 0; i < 16384; i++)
         clearBit(i);
+    uint32_t kernel_start_index = kernel_start / PAGE_SIZE;
+    uint32_t kernel_end_index = (kernel_end + PAGE_SIZE - 1) / PAGE_SIZE;
+    for (uint32_t i = kernel_start_index; i < kernel_end_index; i++)
+        setBit(i);
     for (uint32_t i = 0; i < 256; i++)
         setBit(i);
 }
