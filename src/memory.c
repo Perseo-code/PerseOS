@@ -2,14 +2,6 @@
 #include <drivers/vga/vga.h>
 #include <stdbool.h>
 
-#define HEADER_SIZE \
-    ((sizeof(struct BlockHeader) + 7u) & ~7u)
-#define PAGE_SIZE 4096
-struct BlockHeader {
-    uint32_t size;
-    bool free;
-    struct BlockHeader* next;
-};
 
 struct BlockHeader* firstBlock = NULL;
 

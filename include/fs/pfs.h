@@ -1,4 +1,4 @@
-#pragma once
+/*#pragma once
 #include <stdint.h>
 #include <drivers/ATA/ATA.h>
 #include <fs/fsresolver.h>
@@ -58,4 +58,4 @@ public:
 };
 }
 
-inline FS::PFS persistent_filesystem;
+inline FS::PFS persistent_filesystem;*/

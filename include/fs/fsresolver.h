@@ -4,21 +4,21 @@
 #include <memory.h>
 #include <drivers/ATA/ATA.h>
 struct ParentResult {
-    FSNode* parent;
+    struct FSNode* parent;
     char name[NAMESIZE];
 };
 
 // Ram filesystem
-FSNode* resolvePath(const char *path, FSNode* root, FSNode* current);
-ParentResult resolveParent(const char* path, FSNode* root, FSNode* current, bool &err);
+struct FSNode* resolvePath(const char *path, struct FSNode* root, struct FSNode* current);
+struct ParentResult resolveParent(const char* path, struct FSNode* root, struct FSNode* current, bool *err);
 
 // Hard disk's filesystem
 struct PFSParentResult { 
     char name[MAX_NAMESIZE];
-    PFSNode* parent;
+    struct PFSNode* parent;
     uint32_t id;
     bool err;
 };
 
-PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* disk, bool *err);
-PFSParentResult resolvePFSParent(const char* path, PFSNode* root, PFSNode* current, ATA* disk);
+struct PFSNode* resolvePFSPath(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk, bool *err);
+struct PFSParentResult resolvePFSParent(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk);

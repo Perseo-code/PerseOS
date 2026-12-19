@@ -1,16 +1,16 @@
-#include "shell.hpp"
+#include "shell.h"
 #include <string.h>
 #include "error/error.h"
-#include "commands.hpp"
+#include "commands.h"
 
 void printShell() {
-    if (is_ramfs) {
-        FSNode* curDir = ramfs.getCurrent();
+    /*if (is_ramfs) {
+        struct FSNode* curDir = ramfs.getCurrent();
         print(curDir->name);
     } else {
-        PFSNode* curDir = persistent_filesystem.getCurrent();
+        struct PFSNode* curDir = persistent_filesystem.getCurrent();
         print(curDir->name);
-    }
+    }*/
     
     print(" > ");
 }
@@ -24,7 +24,7 @@ void shell_execute(const char* command) {
     //print("'\n");
     for (int i = 0; i < CMDS; ++i) {
         if (streq(cmd, commands[i].name)) {
-            commands[i].functionality(splitCmd);
+            commands[i].functionality(&splitCmd);
             input_length = 0;
             inputBuffer[0] = '\0';
             printShell();

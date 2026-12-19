@@ -1,17 +1,19 @@
-#include "commands.hpp"
+#include "commands.h"
 #include <string.h>
-void ParsedCommand::tokenize() {
-    argc = 0;
+#include <error/error.h>
+#include <stddef.h>
+void tokenize(ParsedCommand* pcmd) {
+    pcmd->argc = 0;
     int i = 0;
     bool inQuotes = false;
-    while (args[i] != '\0') {
-        while (args[i] == ' ') i++;
-        if (args[i] == '\0') return;
+    while (pcmd->args[i] != '\0') {
+        while (pcmd->args[i] == ' ') i++;
+        if (pcmd->args[i] == '\0') return;
 
         int j = 0;
-        while ((args[i] != '\0'))
+        while ((pcmd->args[i] != '\0'))
         {
-            if (args[i] == '"') {
+            if (pcmd->args[i] == '"') {
                 inQuotes = !inQuotes;
                 i++;
 
@@ -22,15 +24,15 @@ void ParsedCommand::tokenize() {
                     break;
                 }
             }
-            if (args[i] == ' ' && !inQuotes) {
+            if (pcmd->args[i] == ' ' && !inQuotes) {
                 break;
             }
             if (j >= MAX_ARG_LENGTH - 1) {
-                while (args[i] != '\0') {
-                    if (args[i] == ' ' && !inQuotes) {
+                while (pcmd->args[i] != '\0') {
+                    if (pcmd->args[i] == ' ' && !inQuotes) {
                         break;
                     }
-                    else if (args[i] == '"' && inQuotes) {
+                    else if (pcmd->args[i] == '"' && inQuotes) {
                         inQuotes = false;
                         i++;
                         break;
@@ -38,16 +40,16 @@ void ParsedCommand::tokenize() {
                     i++;
                 }
             } else {
-                argv[argc][j++] = args[i++];
+                pcmd->argv[pcmd->argc][j++] = pcmd->args[i++];
             }
         }
         
         if (inQuotes) {
-            RAISE(SHELLERR, ERR_MISSING_QUOTE, true, nullptr);
+            RAISE(SHELLERR, ERR_MISSING_QUOTE, true, NULL);
             inQuotes = false;
         }
-        argv[argc][j] = '\0';
-        argc++;
+        pcmd->argv[pcmd->argc][j] = '\0';
+        pcmd->argc++;
     }
 }
 
@@ -73,11 +75,11 @@ ParsedCommand cmd_cutter(const char* command){
     while (command[i])
         result.args[j++] = command[i++];
     result.args[j] = '\0';
-    result.tokenize();
+    tokenize(&result);
     return result;
 }
 
-void help(ParsedCommand& n) {  
+void help(ParsedCommand* n) {  
     print("Commands: \n");
     for (int i = 0; i < CMDS; i++) {
         size_t command_name = strlen(commands[i].name) + 1;
@@ -94,11 +96,11 @@ void help(ParsedCommand& n) {
     }
 }
 
-void man(ParsedCommand& name) {
+void man(ParsedCommand* name) {
     bool found = false;
     int i = 0; 
     for (;i < CMDS; i++) {
-        if (streq(commands[i].name, name.argv[0])) {
+        if (streq(commands[i].name, name->argv[0])) {
             found = true;
             break;
         }
@@ -106,7 +108,7 @@ void man(ParsedCommand& name) {
 
     if (!found) {
         print("The command ");
-        print(name.argv[0]);
+        print(name->argv[0]);
         print(" does not exist");
         return;
     }
@@ -124,14 +126,14 @@ void man(ParsedCommand& name) {
     print("\n");
 }
 
-void echo(ParsedCommand& whattoprint) {
-    print(whattoprint.args);
+void echo(ParsedCommand* whattoprint) {
+    print(whattoprint->args);
     print("\n");
 }
 
-void mem(ParsedCommand& n) {
-    BlockHeader* last = firstBlock;
-    BlockHeader* before;
+void mem(ParsedCommand* n) {
+    struct BlockHeader* last = firstBlock;
+    struct BlockHeader* before;
     uint32_t usedBlocks = 0;
     uint32_t freeBlocks = 0;
     uint32_t blocks = 0;

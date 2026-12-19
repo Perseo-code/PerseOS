@@ -6,8 +6,8 @@
 typedef void (*EnterCallback)(const char*);
 void setEnterCallback(EnterCallback callback);
 
-inline char inputBuffer[256];
-inline uint32_t input_length = 0;
+char inputBuffer[256];
+uint32_t input_length = 0;
 const char keymap[128] = {
     0,
     27,                     // Esc

@@ -1,9 +1,9 @@
-#include "kernel.hpp"
+#include "kernel.h"
 void init() {
     clean_screen();
     idt_init();
     pic_remap();
-    init(1193);
+    timer_init(1193);
     outb(PIC1_DATA, 0xFC);
     outb(PIC2_DATA, 0xFF);
     paging_init();
@@ -18,15 +18,13 @@ void init() {
     //persistent_filesystem.init(disk);
 }
 
-extern "C" void kernel_main() {
+void kernel_main() {
     init();
     print("Welcome to PerseOS \n");
     print("Write 'help' to see every command for now \n");
     shell_init();
     while (true) {}
 }
-
-extern "C" void __cxa_pure_virtual() {}
 
 /*
 Hello. You've made it here.

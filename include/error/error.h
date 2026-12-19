@@ -1,14 +1,12 @@
 #pragma once
 #include <drivers/vga/vga.h>
 #include <memory.h>
+#include <stdbool.h>
 #define ISAWARNING(var) \
     print(var ? "<WARNING:>" : "<ERR:>")
 #define RAISE(type, specific, warning, str) \
     raise(create_err(type, specific, warning, str))
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 typedef enum AllErrTypes {
     GENERICERR,
     FSERR,
@@ -23,7 +21,7 @@ typedef enum {
     GENERIC_END
 } ErrGeneric;
 
-inline const char* GenericMsg[GENERIC_END] = {
+const char* GenericMsg[GENERIC_END] = {
     "Invalid Args",
     "Out of Memory"
 };
@@ -61,7 +59,7 @@ typedef enum {
     FS_END
 } FSErr;
 
-inline const char* FSMsg[FS_END] = {
+const char* FSMsg[FS_END] = {
     "Not Found",
     "Already Exists",
     "Parent not found",
@@ -92,7 +90,7 @@ typedef enum
     SHELL_END
 } ShellErr;
 
-inline const char* ShellMsg[SHELL_END] = {
+const char* ShellMsg[SHELL_END] = {
     "Unknown Command",
     "Invalid Syntax",
     "Missing Quote"
@@ -113,7 +111,7 @@ typedef enum {
     DEVICE_END
 } DeviceErr;
 
-inline const char* DeviceMsg[DEVICE_END] = {
+const char* DeviceMsg[DEVICE_END] = {
     "Device Not Found",
     "Device Busy",
     "Device Read Failed",
@@ -131,7 +129,7 @@ typedef enum {
     MEM_END
 } MemoryErr;
 
-inline const char* MemoryMsg[MEM_END] = {
+const char* MemoryMsg[MEM_END] = {
     "Null pointer",
     "Couldn't create virtual address: Invalid Parameters"
 };
@@ -146,7 +144,3 @@ typedef struct Error {
 Error* create_err(AllErrTypes type, uint8_t err, bool warning, const char* args);
 
 void raise(Error*);
-
-#ifdef __cplusplus
-}
-#endif

@@ -44,7 +44,7 @@ struct ATA {
 };
 
 
-bool init();
+bool ata_init();
 bool exists();
 uint32_t getTotalSectors();
 void read28(uint32_t lba, uint8_t* buffer);

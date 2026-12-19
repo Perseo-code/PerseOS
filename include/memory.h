@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <paging/paging.h>
 #include <stddef.h>
-
+#include <stdbool.h>
 
 struct BlockHeader {
     uint32_t size;
@@ -11,11 +11,10 @@ struct BlockHeader {
 };
 
 #define HEADER_SIZE \
-    (sizeof(struct BlockHeader) + 7) & ~7;
+    ((sizeof(struct BlockHeader) + 7) & ~(size_t)7)
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+#define PAGE_SIZE 4096
+
 static uint8_t* heap_start;
 extern struct BlockHeader* firstBlock;
 static uint8_t* heap_end;
@@ -25,7 +24,4 @@ void* kmalloc(uintptr_t size);
 void kfree(void*);
 void* krealloc(void* ptr, uintptr_t size);
 
-#ifdef __cplusplus
-}
-#endif
 // I'm filled with DETERMINATION

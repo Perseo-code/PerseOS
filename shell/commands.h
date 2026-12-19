@@ -1,46 +1,47 @@
 #pragma once
 #include <drivers/vga/vga.h>
 #include <stddef.h>
-#include <fs/ramfs.hpp>
+//#include <fs/ramfs.h>
 #include <timer/timer.h>
-#include <fs/pfs.hpp>
+//#include <fs/pfs.h>
 #include <string.h>
 #define MAX_ARGS 15
 #define MAX_ARG_LENGTH 64
 #define MAX_ARGS_LENGTH 224
 #define MAX_CMD_LENGTH 32
-struct ParsedCommand {
+typedef struct ParsedCommand {
     char cmd[MAX_CMD_LENGTH];
     char args[MAX_ARGS_LENGTH];
     char argv[MAX_ARGS][MAX_ARG_LENGTH];
     int argc;
-    void tokenize();
-};
+} ParsedCommand;
 
-typedef void (*func)(ParsedCommand&);
+void tokenize(ParsedCommand* pcmd);
+
+typedef void (*func)(ParsedCommand*);
 ParsedCommand cmd_cutter(const char* command);
-struct CMD {
+typedef struct CMD {
     func functionality;
     const char* name;
     const char* description;
-};
+} CMD;
 
-inline bool is_ramfs;
+// bool is_ramfs;
 
 // Remember, the pointers AFTER the functions
-void help(ParsedCommand&);
-void man(ParsedCommand&);
-void echo(ParsedCommand&);
-void mem(ParsedCommand&);
-inline void version(ParsedCommand&) {
+void help(ParsedCommand* n);
+void man(ParsedCommand* n);
+void echo(ParsedCommand* n);
+void mem(ParsedCommand* n);
+inline void version(ParsedCommand* n) {
     print("PerseOS v0.2");
     print("\n");
 }
-inline void clear(ParsedCommand&) {
+inline void clear(ParsedCommand* n) {
     clean_screen();
 }
 
-inline void list(ParsedCommand& n) {
+/*inline void list(ParsedCommand& n) {
     if (is_ramfs) {
         ramfs.ls(n.argv[0]);
     } else {
@@ -134,17 +135,17 @@ inline void getSectorData(ParsedCommand& n) {
 
     return;
 }
-
-inline void millis(ParsedCommand& n) {
+*/
+inline void millis(ParsedCommand* n) {
     print(intToString(getGlobalTimer()));
     print("\n");
 }
 
-inline void seconds(ParsedCommand& n) {
+inline void get_seconds(ParsedCommand* n) {
     print(intToString(seconds()));
     print("\n");
 }
-
+/*
 inline void exists(ParsedCommand& n) {
     print(persistent_filesystem.disk_exists() ? "The disk exists" : "The disk does not exist");
     print("\n");
@@ -153,14 +154,14 @@ inline void exists(ParsedCommand& n) {
 inline void printDiskData(ParsedCommand& n) {
     persistent_filesystem.printData();
 }
-
-inline CMD commands[] = {
+*/
+const CMD commands[] = {
     { help, "help", "Show this message"},
     { man, "man", "See only the help message for a command. Args: man <cmd>"},
     { version, "version", "See the OS's version" },
     { clear, "clear", "Clear the screen"},
     { echo, "echo", "Write something on the terminal. Use: echo <message>" },
-    { list, "ls", "Print the files that exist in this folder" },
+    /*{ list, "ls", "Print the files that exist in this folder" },
     { makedir, "mkdir", "Create a folder with <arg> name"},
     { changedir, "cd", "Move through the filesystem" },
     { yourpath, "pwd", "Print your location in the filesystem" },
@@ -172,18 +173,18 @@ inline CMD commands[] = {
     { move, "ren", "Rename a file/directory. Args: move <origin> <destiny>"},
     { copy, "copy", "Copy a file/directory. Args: copy <origin> <destiny>"},
     { size, "size", "Print the size of a file. Args: size <filename>"},
-    { type, "type", "Print if <arg> is a folder or a file" },
+    { type, "type", "Print if <arg> is a folder or a file" },*/
     { mem, "mem", "Gives data about the allocated memory" },
-    { find, "find", "Look for a file/folder. Args: find <file/folder>"},
+    //{ find, "find", "Look for a file/folder. Args: find <file/folder>"},
     { millis, "millis", "Shows the time variable."},
-    { seconds, "seconds", "Shows the time variable but in seconds."},
-    { exists, "exists", "Says if the ATA device exists or not"},
+    { get_seconds, "seconds", "Shows the time variable but in seconds."},
+    /*{ exists, "exists", "Says if the ATA device exists or not"},
     { format, "format", "Formats the device to get a PFS ready"},
     { mount, "mount", "Mount the ATA device" },
     { umount, "umount", "Go back to RamFS"},
     { printDiskData, "ddata", "Data about the disk"},
-    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"}
+    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"}*/
 };
 
-constexpr size_t CMDS =
+const size_t CMDS =
     sizeof(commands) / sizeof(commands[0]);

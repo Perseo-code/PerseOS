@@ -1,8 +1,8 @@
 #include <fs/fsresolver.h>
 
-FSNode* resolvePath(const char *path, FSNode* root, FSNode* current)
+struct FSNode* resolvePath(const char *path, struct FSNode* root, struct FSNode* current)
 {
-    FSNode *node;
+    struct FSNode *node;
 
     if (path[0] == '/')
     {
@@ -44,7 +44,7 @@ FSNode* resolvePath(const char *path, FSNode* root, FSNode* current)
 
         if (streq(component, ".."))
         {
-            if (node->parent != nullptr)
+            if (node->parent != NULL)
                 node = node->parent;
 
             continue;
@@ -52,22 +52,23 @@ FSNode* resolvePath(const char *path, FSNode* root, FSNode* current)
         // Find this child inside the current node
         node = findNode(component, current, node, false);
 
-        if (node == nullptr)
-            return nullptr;
+        if (node == NULL)
+            return NULL;
     }
 
     return node;
 }
 
-ParentResult resolveParent(const char* path, FSNode* root, FSNode* current, bool &err) {
-    err = false;
-    if (path == nullptr || *path == '\0') {
-        err = true;
-        return {};
+struct ParentResult resolveParent(const char* path, struct FSNode* root, struct FSNode* current, bool *err) {
+    *err = false;
+    if (path == NULL || *path == '\0') {
+        *err = true;
+        return (struct ParentResult){};
     }
 
-    FSNode *node;
-    ParentResult result{};
+    struct FSNode *node;
+    struct ParentResult result;
+    memset(&result, 0, sizeof(struct ParentResult));
     //print("err = ");
     //print(err ? "true\n" : "false\n");
     if (path[0] == '/')
@@ -120,7 +121,7 @@ ParentResult resolveParent(const char* path, FSNode* root, FSNode* current, bool
 
         if (streq(component, ".."))
         {
-            if (node->parent != nullptr)
+            if (node->parent != NULL)
                 node = node->parent;
 
             continue;
@@ -149,32 +150,32 @@ ParentResult resolveParent(const char* path, FSNode* root, FSNode* current, bool
         // Find this child inside the current node
         node = findNode(component, current, node, false);
         //print(intToString(err));
-        if (node == nullptr) {
+        if (node == NULL) {
             /*print("The parent directory does not exist\n");*/
-            err = true;
-            return {};
+            *err = true;
+            return (struct ParentResult){};
         }
         
         if (node->type != Folder) {
-            err = true;
-            return {};
+            *err = true;
+            return (struct ParentResult){};
         }
     }
     /*print("COMPONENT: ");
     print(component);*/
-    err = true;
-    return {};
+    *err = true;
+    return (struct ParentResult){};
 }
 
 
-PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* disk, bool *err) {
-    if (root == nullptr || current == nullptr) {
-        RAISE(FSError, ERR_NULLPTR, false, "Root or current are null pointers");
-        return nullptr;
+struct PFSNode* resolvePFSPath(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk, bool *err) {
+    if (root == NULL || current == NULL) {
+        RAISE(FSERR, ERR_NULLPTR, false, "Root or current are null pointers");
+        return NULL;
     }
-    if (path == nullptr) {*err = true; print("Path is nullptr\n"); return nullptr;}
+    if (path == NULL) {*err = true; print("Path is nullptr\n"); return NULL;}
 
-    PFSNode* node = (path[0] == '/') ? root : current;
+    struct PFSNode* node = (path[0] == '/') ? root : current;
 
     char component[NAMESIZE];
 
@@ -197,7 +198,7 @@ PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* 
         }
 
         if (streq(component, "..")) {
-            if (node->parent != nullptr) {
+            if (node->parent != NULL) {
                 node = node->parent;
             }
             continue;
@@ -207,25 +208,27 @@ PFSNode* resolvePFSPath(const char* path, PFSNode* root, PFSNode* current, ATA* 
             loadPFSNode(node, disk); // If the node turns out to be a folder, it automatically loads.
         }
         node = findPFSNode(component, node, disk, false); // Try to find the node
-        if (node == nullptr) {
+        if (node == NULL) {
             print("Node is nullptr\n");
             *err = true;
-            return nullptr; // If it fails, returns nullptr.
+            return NULL; // If it fails, returns nullptr.
         }
     }
 
     return node;
 }
 
-PFSParentResult resolvePFSParent(const char* path, PFSNode* root, PFSNode* current, ATA* disk) {
-    PFSParentResult res{};
+struct PFSParentResult resolvePFSParent(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk) {
+    struct PFSParentResult res;
+    memset(&res, 0, sizeof(struct PFSParentResult));
     res.err = false;
-    if (path == nullptr || *path == '\0') {
+    res.err = false;
+    if (path == NULL || *path == '\0') {
         res.err = true;
-        return {};
+        return (struct PFSParentResult){.err = true};
     }
 
-    PFSNode* node = (path[0] == '/') ? root : current;
+    struct PFSNode* node = (path[0] == '/') ? root : current;
     
 
     if (path[0] == '/' && (path[1] == '\0' || (path[1] == '/' && path[2] == '\0'))) {
@@ -254,7 +257,7 @@ PFSParentResult resolvePFSParent(const char* path, PFSNode* root, PFSNode* curre
         if (streq(component, ".")) continue;
 
         if (streq(component, "..")) {
-            if (node->parent != nullptr) node = node->parent;
+            if (node->parent != NULL) node = node->parent;
             continue;
         }
 
@@ -262,7 +265,6 @@ PFSParentResult resolvePFSParent(const char* path, PFSNode* root, PFSNode* curre
         while (*next_check == '/') next_check++;
 
         if (*next_check == '\0') {
-            PFSParentResult res{};
             res.parent = node;
             memcpy(res.name, component, NAMESIZE);
             res.name[NAMESIZE - 1] = '\0';
@@ -272,12 +274,12 @@ PFSParentResult resolvePFSParent(const char* path, PFSNode* root, PFSNode* curre
         loadPFSNode(node, disk);
         node = findPFSNode(component, node, disk, false);
 
-        if (node == nullptr || node->type != Folder) {
+        if (node == NULL || node->type != Folder) {
             res.err = true;
-            return {};
+            return res;
         }
     }
 
     res.err = true;
-    return {};
+    return (struct PFSParentResult){};
 }

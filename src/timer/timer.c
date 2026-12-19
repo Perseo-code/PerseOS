@@ -5,7 +5,7 @@
 
 volatile uint32_t globalTime = 0;
 volatile uint32_t localTimer = 0;
-void init(uint16_t frequency) {
+void timer_init(uint16_t frequency) {
     // Relationship: PIT frequency = 1,193,182 / divisor
     if (frequency == 0) return;
     uint32_t divisor = PIT_FREQ / frequency;

@@ -1,4 +1,4 @@
-#include <fs/pfs.hpp>
+/*#include <fs/pfs.hpp>
 #include <fs/fsresolver.h>
 #include <error/error.hpp>
 #include <drivers/vga/vga.h>
@@ -601,4 +601,4 @@ void PFS::pwd()
     }
     print("/");
     print("\n");
-}
+}*/

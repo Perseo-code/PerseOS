@@ -1,3 +1,4 @@
+/*
 #pragma once
 #include <fs/fsnode.h>
 #include <fs/fsresolver.h>
@@ -23,14 +24,14 @@ public:
             print("root is nullptr\n");
         else
             print("root OK\n");
-        */
+        
         current = root;
 
         /*if (current == nullptr)
             print("current is nullptr\n");
         else
             print("current OK\n");
-        */
+        
     }
 
     
@@ -50,7 +51,7 @@ public:
         }
         else {
             print("current OK\n");
-        }*/
+        }
         bool err = false;
         ParentResult p = resolveParent(n, root, current, err);
 
@@ -68,7 +69,7 @@ public:
         /*if (newDir == current)
             print("newDir == current\n");
         else
-            print("newDir != current\n");*/
+            print("newDir != current\n");
         if (p.parent->firstChild == nullptr)
         {
             p.parent->firstChild = newDir;
@@ -245,7 +246,7 @@ public:
 
             print("content ptr: ");
             print(hexToString((uint32_t)content));
-            print("\n");*/
+            print("\n");
             if (file->data == nullptr)
             {
                 RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
@@ -255,7 +256,7 @@ public:
             file->size = len;
             /*print("direct read: ");
             print(fileToModify->data);
-            print("\n");*/
+            print("\n");
         }
         else
         {
@@ -535,4 +536,4 @@ public:
     }
 };
 
-inline RamFS ramfs;
+inline RamFS ramfs;*/

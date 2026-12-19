@@ -1,9 +1,11 @@
 #include <paging/paging.h>
 #include <error/error.h>
 //#include <drivers/vga/vga.hpp>
-//#include <string.hpp>
-#define MAX_FRAMES 2048
-uint8_t bitmap[MAX_FRAMES];
+#include <string.h>
+#define BITMAP_SIZE 2048
+#define MAX_FRAMES 16384
+uint8_t bitmap[BITMAP_SIZE];
+uint8_t protection_bitmap[BITMAP_SIZE];
 uint32_t page_directory[1024] __attribute__((aligned(4096)));
 uint32_t first_page_table[1024] __attribute__((aligned(4096)));
 
@@ -24,16 +26,18 @@ void paging_init() {
 
 void pmm_init()
 {
-    for (int i = 0; i < sizeof(bitmap); i++)
-        bitmap[i] = 0xFF;
-    for (uint32_t i = 0; i < 16384; i++)
-        clearBit(i);
+    memset(bitmap, 0, BITMAP_SIZE);
+    memset(protection_bitmap, 0, BITMAP_SIZE);    
     uint32_t kernel_start_index = kernel_start / PAGE_SIZE;
     uint32_t kernel_end_index = (kernel_end + PAGE_SIZE - 1) / PAGE_SIZE;
-    for (uint32_t i = kernel_start_index; i < kernel_end_index; i++)
+    for (uint32_t i = kernel_start_index; i < kernel_end_index; i++) {
         setBit(i);
-    for (uint32_t i = 0; i < 256; i++)
+        setProtectionBit(i);
+    }
+    for (uint32_t i = 0; i < 256; i++) {
         setBit(i);
+        setProtectionBit(i);
+    }
 }
 
 uint32_t vmm_create_virtual_addr(uint16_t directory_index, uint16_t table_index, uint16_t offset) {
@@ -45,11 +49,12 @@ uint32_t vmm_create_virtual_addr(uint16_t directory_index, uint16_t table_index,
     return result;
 }
 
-uint32_t pmm_alloc_page()
+uint32_t pmm_alloc_page(bool protect)
 {
-    for (uint32_t i = 0; i < 16384; i++) {
-        if (!testBit(i)) {
+    for (uint32_t i = 0; i < MAX_FRAMES; i++) {
+        if (!testBit(i) && !testProtectionBit(i)) {
             setBit(i);
+            if (protect) setProtectionBit(i);
             return i * PAGE_SIZE;
         }
     }
@@ -59,9 +64,10 @@ uint32_t pmm_alloc_page()
 
 bool pmm_free_page(uint32_t addr)
 {
-    if (!(addr % PAGE_SIZE == 0)) return false;
+    if (addr % PAGE_SIZE != 0) return false;
     if (addr / PAGE_SIZE >= MAX_FRAMES) return false;
     if (!testBit(addr / PAGE_SIZE)) return false;
+    if (testProtectionBit(addr / PAGE_SIZE)) return false;
     clearBit(addr / PAGE_SIZE);
     return true;
 }
