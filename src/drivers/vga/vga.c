@@ -54,7 +54,7 @@ void putchar(char character, uint8_t color)
 
 void print(const char* text /*, const uint8_t color*/) {
     for (uint32_t i = 0; i < strlen(text); i++) {
-        putchar(text[i], VGA_BLACK);
+        putchar(text[i], VGA_WHITE);
     }
 }
 
