@@ -11,9 +11,9 @@ extern uint8_t protection_bitmap[2048];
 extern uint8_t kernel_start;
 extern uint8_t kernel_end;
 void paging_init();
-void paging_enable(uint32_t* page_directory);
+extern void paging_enable(uint32_t* page_directory);
 void pmm_init();
-uint32_t pmm_alloc_page();
+uint32_t pmm_alloc_page(bool protection);
 bool pmm_free_page(uint32_t addr);
 
 static inline void setBit(uint32_t bit) // Add reserve bit

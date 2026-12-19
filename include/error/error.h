@@ -21,10 +21,7 @@ typedef enum {
     GENERIC_END
 } ErrGeneric;
 
-const char* GenericMsg[GENERIC_END] = {
-    "Invalid Args",
-    "Out of Memory"
-};
+
 
 typedef enum {
     /* Filesystem */
@@ -59,28 +56,6 @@ typedef enum {
     FS_END
 } FSErr;
 
-const char* FSMsg[FS_END] = {
-    "Not Found",
-    "Already Exists",
-    "Parent not found",
-    "Could not open file",
-    "Not a file",
-    "Not a folder",
-    "Directory not empty",
-    "Directory Busy",
-    "Cannot Remove Root",
-    "Cannot Rename Root",
-    "File Empty",
-    "Read failed",
-    "Write failed",
-    "Source not found",
-    "Destination Exists",
-    "Same source destination",
-    "Copy into self",
-    "Move into self",
-    "Error when resolving the path",
-};
-
 typedef enum
 {
     /* Shell */
@@ -90,11 +65,7 @@ typedef enum
     SHELL_END
 } ShellErr;
 
-const char* ShellMsg[SHELL_END] = {
-    "Unknown Command",
-    "Invalid Syntax",
-    "Missing Quote"
-};
+
 
 typedef enum {
     /* Devices */
@@ -111,17 +82,7 @@ typedef enum {
     DEVICE_END
 } DeviceErr;
 
-const char* DeviceMsg[DEVICE_END] = {
-    "Device Not Found",
-    "Device Busy",
-    "Device Read Failed",
-    "Device Write Failed",
-    // ATA (For the future)
-    "ATA Drive not found",
-    "Sector out of range",
-    "Full disk",
-    "Timeout"
-};
+
 
 typedef enum {
     ERR_NULLPTR,
@@ -129,10 +90,6 @@ typedef enum {
     MEM_END
 } MemoryErr;
 
-const char* MemoryMsg[MEM_END] = {
-    "Null pointer",
-    "Couldn't create virtual address: Invalid Parameters"
-};
 
 typedef struct Error {
     AllErrTypes type;

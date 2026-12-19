@@ -26,6 +26,16 @@ struct Registers {
     uint32_t err_code;
 };
 
+
+extern const uint8_t PIC1;
+extern const uint8_t PIC2;
+
+extern const uint8_t PIC1_COMMAND;
+extern const uint8_t PIC1_DATA;
+
+extern const uint8_t PIC2_COMMAND;
+extern const uint8_t PIC2_DATA;
+
 inline void outb(uint16_t port, uint8_t value)
 {
     asm volatile ("outb %0, %1"
@@ -55,15 +65,6 @@ inline uint16_t inw(uint16_t port) {
         : "Nd"(port));
     return value;
 }
-
-const uint8_t PIC1 = 0x20;
-const uint8_t PIC2 = 0xA0;
-
-const uint8_t PIC1_COMMAND = PIC1;
-const uint8_t PIC1_DATA    = PIC1 + 1;
-
-const uint8_t PIC2_COMMAND = PIC2;
-const uint8_t PIC2_DATA    = PIC2 + 1;
 
 inline void io_wait()
 {

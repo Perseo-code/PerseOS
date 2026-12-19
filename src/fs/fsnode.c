@@ -1,4 +1,4 @@
-#include <fs/fsnode.h>
+/*#include <fs/fsnode.h>
 #include <memory.h>
 #include <string.h>
 
@@ -146,4 +146,4 @@ bool appendChild(struct FSNode* parent, struct FSNode* child)
 
     last->nextSibling = child;
     return true;
-}
+}*/

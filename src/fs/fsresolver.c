@@ -1,4 +1,4 @@
-#include <fs/fsresolver.h>
+/*#include <fs/fsresolver.h>
 
 struct FSNode* resolvePath(const char *path, struct FSNode* root, struct FSNode* current)
 {
@@ -95,7 +95,7 @@ struct ParentResult resolveParent(const char* path, struct FSNode* root, struct 
         print("\n");*/
         
         // Skip repeated slashes
-        while (*path == '/')
+        /*while (*path == '/')
             path++;
 
         // Read one path component
@@ -114,7 +114,7 @@ struct ParentResult resolveParent(const char* path, struct FSNode* root, struct 
         /*print("COMPONENT: ");
         print(component);
         print("\n");*/
-        if (streq(component, "."))
+        /*if (streq(component, "."))
         {
             continue;
         }
@@ -135,7 +135,7 @@ struct ParentResult resolveParent(const char* path, struct FSNode* root, struct 
             print(component);
             print("'\n");*/
 
-            result.parent = node;
+           /*result.parent = node;
 
             memcpy(result.name, component, NAMESIZE);
             result.name[NAMESIZE - 1] = '\0';
@@ -143,7 +143,7 @@ struct ParentResult resolveParent(const char* path, struct FSNode* root, struct 
             /*print("Returning name: '");
             print(result.name);
             print("'\n");*/
-
+    /*
             return result;
         }
         
@@ -152,7 +152,7 @@ struct ParentResult resolveParent(const char* path, struct FSNode* root, struct 
         //print(intToString(err));
         if (node == NULL) {
             /*print("The parent directory does not exist\n");*/
-            *err = true;
+            /**err = true;
             return (struct ParentResult){};
         }
         
@@ -163,7 +163,7 @@ struct ParentResult resolveParent(const char* path, struct FSNode* root, struct 
     }
     /*print("COMPONENT: ");
     print(component);*/
-    *err = true;
+    /**err = true;
     return (struct ParentResult){};
 }
 
@@ -283,3 +283,4 @@ struct PFSParentResult resolvePFSParent(const char* path, struct PFSNode* root, 
     res.err = true;
     return (struct PFSParentResult){};
 }
+*/

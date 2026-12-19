@@ -6,6 +6,9 @@ void setEnterCallback(EnterCallback callback) {
     enterCallback = callback;
 }
 
+char inputBuffer[256];
+uint32_t input_length = 0;
+
 void readKey() {
     uint8_t scancode = inb(0x60);
     switch (scancode)

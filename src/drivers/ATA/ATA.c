@@ -1,10 +1,19 @@
 #include <drivers/ATA/ATA.h>
 
+void ataWait() { 
+    inb(ATA_CTRL_PORT);
+    inb(ATA_CTRL_PORT);
+    inb(ATA_CTRL_PORT);
+    inb(ATA_CTRL_PORT);
+}   
+
+
 void cacheFlush() {
     outb(ATA_CMD_PORT, ATA_CMD_CACHE_FLUSH);
     ataWait();
     while (inb(ATA_CMD_PORT) & ATA_SR_BSY);
 }
+
 
 void setLBAbits(uint32_t lba) {
     while (inb(ATA_CMD_PORT) & ATA_SR_BSY);
@@ -16,13 +25,6 @@ void setLBAbits(uint32_t lba) {
     outb(ATA_LBA_MID, (uint8_t)((lba >> 8) & 0xFF));
     outb(ATA_LBA_HIGH, (uint8_t)((lba >> 16) & 0xFF));
 }
-
-void ataWait() { 
-    inb(ATA_CTRL_PORT);
-    inb(ATA_CTRL_PORT);
-    inb(ATA_CTRL_PORT);
-    inb(ATA_CTRL_PORT);
-}   
 
 ATAResult waitForDRQ() {
     ataWait();
@@ -52,7 +54,7 @@ ATAResult waitForDRQ() {
     return ATA_TIMEOUT; // Timeout!
 }
 
-bool init(struct ATA* disk) {
+bool ata_init(struct ATA* disk) {
     outb(ATA_DRIVE_HEAD_SELECT, 0xA0);
     outb(ATA_SECTOR_COUNT, 0);
     outb(ATA_LBA_LOW, 0);

@@ -33,13 +33,7 @@ void help(ParsedCommand* n);
 void man(ParsedCommand* n);
 void echo(ParsedCommand* n);
 void mem(ParsedCommand* n);
-inline void version(ParsedCommand* n) {
-    print("PerseOS v0.2");
-    print("\n");
-}
-inline void clear(ParsedCommand* n) {
-    clean_screen();
-}
+
 
 /*inline void list(ParsedCommand& n) {
     if (is_ramfs) {
@@ -136,15 +130,7 @@ inline void getSectorData(ParsedCommand& n) {
     return;
 }
 */
-inline void millis(ParsedCommand* n) {
-    print(intToString(getGlobalTimer()));
-    print("\n");
-}
 
-inline void get_seconds(ParsedCommand* n) {
-    print(intToString(seconds()));
-    print("\n");
-}
 /*
 inline void exists(ParsedCommand& n) {
     print(persistent_filesystem.disk_exists() ? "The disk exists" : "The disk does not exist");
@@ -155,36 +141,6 @@ inline void printDiskData(ParsedCommand& n) {
     persistent_filesystem.printData();
 }
 */
-const CMD commands[] = {
-    { help, "help", "Show this message"},
-    { man, "man", "See only the help message for a command. Args: man <cmd>"},
-    { version, "version", "See the OS's version" },
-    { clear, "clear", "Clear the screen"},
-    { echo, "echo", "Write something on the terminal. Use: echo <message>" },
-    /*{ list, "ls", "Print the files that exist in this folder" },
-    { makedir, "mkdir", "Create a folder with <arg> name"},
-    { changedir, "cd", "Move through the filesystem" },
-    { yourpath, "pwd", "Print your location in the filesystem" },
-    { createFile, "touch", "Create a file" },
-    { write, "write", "Write somthing onto a file. \nArgs: write <filename> <text content> <override (true or nothing)>"},
-    { read, "cat", "Read a file. Args: cat <filename>"},
-    { remove, "rm", "Remove a file. \nArgs: rm <filename/dirname> <r (to remove recursively a folder)>"},
-    { removeDir, "rmdir", "Remove a directory. (Doesn't work if it's not empty)"},
-    { move, "ren", "Rename a file/directory. Args: move <origin> <destiny>"},
-    { copy, "copy", "Copy a file/directory. Args: copy <origin> <destiny>"},
-    { size, "size", "Print the size of a file. Args: size <filename>"},
-    { type, "type", "Print if <arg> is a folder or a file" },*/
-    { mem, "mem", "Gives data about the allocated memory" },
-    //{ find, "find", "Look for a file/folder. Args: find <file/folder>"},
-    { millis, "millis", "Shows the time variable."},
-    { get_seconds, "seconds", "Shows the time variable but in seconds."},
-    /*{ exists, "exists", "Says if the ATA device exists or not"},
-    { format, "format", "Formats the device to get a PFS ready"},
-    { mount, "mount", "Mount the ATA device" },
-    { umount, "umount", "Go back to RamFS"},
-    { printDiskData, "ddata", "Data about the disk"},
-    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"}*/
-};
+extern const CMD commands[];
 
-const size_t CMDS =
-    sizeof(commands) / sizeof(commands[0]);
+extern const size_t CMDS;

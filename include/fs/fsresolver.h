@@ -1,4 +1,4 @@
-#pragma once
+/*#pragma once
 #include <string.h>
 #include <fs/fsnode.h>
 #include <memory.h>
@@ -21,4 +21,4 @@ struct PFSParentResult {
 };
 
 struct PFSNode* resolvePFSPath(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk, bool *err);
-struct PFSParentResult resolvePFSParent(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk);
+struct PFSParentResult resolvePFSParent(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk);*/

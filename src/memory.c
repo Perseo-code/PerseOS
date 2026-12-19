@@ -6,7 +6,7 @@
 struct BlockHeader* firstBlock = NULL;
 
 void heap_init() {
-    uint32_t page = pmm_alloc_page();
+    uint32_t page = pmm_alloc_page(false);
     if (page == 0) {
         return;
     }
@@ -93,7 +93,7 @@ void* kmalloc(uintptr_t size)
     }
 
     // No current was large enough.
-    uint32_t page = pmm_alloc_page();
+    uint32_t page = pmm_alloc_page(false);
 
     if (page == 0) {
         // Out of physical memory

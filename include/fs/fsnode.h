@@ -1,10 +1,10 @@
-#pragma once
+/*#pragma once
 #include <stdint.h>
 #include <stddef.h>
 #include <drivers/ATA/ATA.h>
 
 #define NAMESIZE 32
-const size_t MAX_FILE_SIZE = 4096; // 4 KiB
+#define MAX_FILE_SIZE 4096 // 4 KiB
 typedef enum Types : bool {
     File,
     Folder
@@ -25,8 +25,8 @@ typedef enum Mode : bool {
     ReadWrite
 } Mode;
 
-const uint8_t MAX_NAMESIZE = 255;
-const uint32_t PFS_MAGIC = 0xBADB01FF;
+#define MAX_NAMESIZE 255
+#define PFS_MAGIC 0xBADB01FF
 struct PFSSuperblock {
     uint32_t magic;
     uint32_t version;
@@ -76,4 +76,4 @@ uint8_t* encodePFSNode(struct PFSNode* node);
 struct PFSNode* decodePFSNode(const uint8_t* metadata);
 struct PFSNode* findPFSNode(const char* n, struct PFSNode* dir, struct ATA* disk, bool recursive);
 void loadPFSNode(struct PFSNode* parent, struct ATA* disk); 
-bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk);
+bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk);*/
