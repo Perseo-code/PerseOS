@@ -45,13 +45,13 @@ void pic_sendEOI(uint8_t irq)
 
 volatile uint32_t irq0Count = 0;
 
-extern "C" void irq_handler(Registers* regs) {
+void irq_handler(struct Registers* regs) {
     uint32_t irq = regs->int_no - 32;
 
     switch (irq)
     {
         case 0:
-            Time::millis();
+            millis();
             irq0Count++;
             break;
 
