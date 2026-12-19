@@ -65,7 +65,7 @@ bool init(struct ATA* disk) {
     uint8_t status = inb(ATA_CMD_PORT);
     if (status == 0) {
         disk->exists = false;
-        RAISE(DeviceError, ERR_DEVICE_NOT_FOUND, false, "Couldn't find the ATA disk");
+        RAISE(DEVICEERR, ERR_DEVICE_NOT_FOUND, false, "Couldn't find the ATA disk");
         return false; 
     }
 
@@ -82,19 +82,19 @@ bool init(struct ATA* disk) {
     // Check if data is actually ready
     if (status & ATA_SR_BSY) {
         disk->exists = false;
-        RAISE(DeviceError, ERR_TIMEOUT, false, "ATA Identify timed out");
+        RAISE(DEVICEERR, ERR_TIMEOUT, false, "ATA Identify timed out");
         return false;
     }
 
     if (status & ATA_SR_DF) {
         disk->exists = false;
-        RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false, "ATA Device fault");
+        RAISE(DEVICEERR, ERR_DEVICE_READ_FAILED, false, "ATA Device fault");
         return false;
     }
 
     if (status & ATA_SR_ERR) {
         disk->exists = false;
-        RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false, "Could not prepare ATA device");
+        RAISE(DEVICEERR, ERR_DEVICE_READ_FAILED, false, "Could not prepare ATA device");
         return false;
     }
 
@@ -102,7 +102,7 @@ bool init(struct ATA* disk) {
     if (!(status & ATA_SR_DRQ))
     {
         disk->exists = false;
-        RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false,
+        RAISE(DEVICEERR, ERR_DEVICE_READ_FAILED, false,
             "ATA IDENTIFY returned no data");
         return false;
     }
@@ -123,13 +123,13 @@ uint32_t getTotalSectors(struct ATA* disk) {
 }
 void read28(uint32_t lba, uint8_t* buffer) {
     if (lba > 0x0FFFFFFF) {
-        RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false,
+        RAISE(DEVICEERR, ERR_DEVICE_READ_FAILED, false,
             "LBA exceeds ATA LBA28 range");
         return;
     }
 
     if (!exists) {
-        RAISE(DeviceError, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not Found");    
+        RAISE(DEVICEERR, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not Found");    
         return;
     }
     setLBAbits(lba);
@@ -137,9 +137,9 @@ void read28(uint32_t lba, uint8_t* buffer) {
     ATAResult wdrq = waitForDRQ();
     if (wdrq != ATA_OK) {
         //uint8_t err_reg = inb(ATA_ERRFEAT_PORT); // Read why it failed
-        if (wdrq == ATA_ERR) RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false, "Failed to read");
-        else if (wdrq == ATA_DEV_FAULT) RAISE(DeviceError, ERR_DEVICE_READ_FAILED, false, "Device Faulted");
-        else RAISE(DeviceError, ERR_TIMEOUT, false, "Device Timed out");
+        if (wdrq == ATA_ERR) RAISE(DEVICEERR, ERR_DEVICE_READ_FAILED, false, "Failed to read");
+        else if (wdrq == ATA_DEV_FAULT) RAISE(DEVICEERR, ERR_DEVICE_READ_FAILED, false, "Device Faulted");
+        else RAISE(DEVICEERR, ERR_TIMEOUT, false, "Device Timed out");
         return;
     }
     uint16_t* ptr = (uint16_t*)buffer;
@@ -151,13 +151,13 @@ void read28(uint32_t lba, uint8_t* buffer) {
 void write28(uint32_t lba, const uint8_t* buffer) {
     print("Write process requested\n");
     if (lba > 0x0FFFFFFF) {
-        RAISE(DeviceError, ERR_DEVICE_WRITE_FAILED, false,
+        RAISE(DEVICEERR, ERR_DEVICE_WRITE_FAILED, false,
             "LBA exceeds ATA LBA28 range");
         return;
     }
     print("Checking wether the device exists...");
     if (!exists) {
-        RAISE(DeviceError, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not found");
+        RAISE(DEVICEERR, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not found");
         return;
     }
     setLBAbits(lba);
@@ -166,13 +166,13 @@ void write28(uint32_t lba, const uint8_t* buffer) {
     if (n != ATA_OK) {
         // uint8_t err_reg = inb(ATA_ERRFEAT_PORT); // Read why it failed
         if (n == ATA_ERR)
-            RAISE(DeviceError, ERR_DEVICE_WRITE_FAILED, false,
+            RAISE(DEVICEERR, ERR_DEVICE_WRITE_FAILED, false,
                 "Device Write Failed");
         else if (n == ATA_DEV_FAULT)
-            RAISE(DeviceError, ERR_DEVICE_WRITE_FAILED, false,
+            RAISE(DEVICEERR, ERR_DEVICE_WRITE_FAILED, false,
                 "ATA Device Fault");
         else if (n == ATA_TIMEOUT)
-            RAISE(DeviceError, ERR_TIMEOUT, false,
+            RAISE(DEVICEERR, ERR_TIMEOUT, false,
                 "ATA Drive Timed Out");
         return;
     }
