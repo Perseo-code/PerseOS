@@ -15,6 +15,11 @@ extern void paging_enable(uint32_t* page_directory);
 void pmm_init();
 uint32_t pmm_alloc_page(bool protection);
 bool pmm_free_page(uint32_t addr);
+uint32_t* vmm_get_page_table(uint32_t dir_index, bool create, bool protect);
+
+static inline void invlpg(uint32_t addr) {
+    asm volatile ("invlpg (%0)" :: "r"(addr) : "memory");
+}
 
 static inline void setBit(uint32_t bit) // Add reserve bit
 {

@@ -6,8 +6,8 @@
 #define MAX_FRAMES 16384
 uint8_t bitmap[BITMAP_SIZE];
 uint8_t protection_bitmap[BITMAP_SIZE];
-uint32_t page_directory[1024] __attribute__((aligned(4096)));
-uint32_t first_page_table[1024] __attribute__((aligned(4096)));
+uint32_t page_directory[1024] __attribute__((aligned(4096))); // Each 4 KiB
+uint32_t first_page_table[1024] __attribute__((aligned(4096))); // In total 8 KiB
 
 void paging_init() {
     for (uint32_t i = 0; i < 1024; i++)
@@ -15,12 +15,12 @@ void paging_init() {
         first_page_table[i] = (i * 0x1000) | 3;
     }
 
-    for (int i = 0; i < 1024; i++)
-        page_directory[i] = 0;
+    memset(page_directory, 0, sizeof(page_directory));
     
-    page_directory[0] =
+    page_directory[0] =     
         ((uint32_t)first_page_table) | 3;
     
+    page_directory[1023] = ((uint32_t)page_directory) | 3;
     paging_enable(page_directory);
 }
 
@@ -49,6 +49,24 @@ uint32_t vmm_create_virtual_addr(uint16_t directory_index, uint16_t table_index,
     return result;
 }
 
+struct Data {
+    uint32_t dir_index;
+    uint32_t table_index;
+    uint32_t offset;
+};
+
+struct Data vmm_convert_physical_addr(uint32_t virtual_addr) {
+    struct Data result;
+    result.dir_index = virtual_addr >> (12 + 10);
+    result.table_index = virtual_addr >> (12) & 0x000003FF;
+    result.offset = virtual_addr & 0x00000FFF;
+    return result;
+}
+
+uint32_t index_to_virtual_address(uint32_t dir_index) {
+    return 0xFFC00000 + (dir_index * 0x1000);
+}
+
 uint32_t pmm_alloc_page(bool protect)
 {
     for (uint32_t i = 0; i < MAX_FRAMES; i++) {
@@ -72,6 +90,24 @@ bool pmm_free_page(uint32_t addr)
     return true;
 }
 
+uint32_t* vmm_get_page_table(uint32_t dir_index, bool create, bool protect) {
+    if (dir_index >= 1023) return NULL;
+    uint32_t page = page_directory[dir_index];
+    if (!create && !(page & 1)) return NULL;
+    if (create) {
+        if (page & 1) return NULL;
+        page = pmm_alloc_page(protect);
+    }
+    if (page == 0) return NULL;
+    if (create) page_directory[dir_index] = page | 3;
+    uint32_t virt_addr = index_to_virtual_address(dir_index);
+    uint32_t* result = virt_addr;
+    if (create) {
+        invlpg(virt_addr);
+        memset(result, 0, PAGE_SIZE);
+    }
+    return result;
+}
 /*
 
 TODO: Implement dynamic page table allocation.

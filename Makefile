@@ -3,7 +3,7 @@ LD          := ld.lld
 ASM         := nasm
 
 CFLAGS := --target=i686-unknown-elf -ffreestanding -O2 -g -Wall -Wextra -fno-builtin -fno-stack-protector -Iinclude -Ishell -march=i386 -mno-sse -mno-sse2 -mno-mmx
-LDFLAGS     := -T linker/linker.ld
+LDFLAGS     := -T linker/linker.ld -Map=build/kernel.map
 ASMFLAGS    := -Iboot/ -f elf32
 
 BUILD_DIR   := build
