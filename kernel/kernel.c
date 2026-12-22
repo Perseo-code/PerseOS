@@ -15,6 +15,8 @@ void init() {
     print("Paging initialized successfully\n");
     pmm_init();
     print("PMM initialized successfully\n");
+    bool test = vmm_test();
+    print(test ? "Virtual memory manager doesn't work." : "Virtual memory manager works");
     heap_init();
     print("Heap initialized successfully\n");
     asm volatile ("sti"); // Enable interruptions

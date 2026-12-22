@@ -1,13 +1,15 @@
 #include <paging/paging.h>
 #include <error/error.h>
-//#include <drivers/vga/vga.hpp>
 #include <string.h>
+#include <debugger/debugger.h>
 #define BITMAP_SIZE 2048
 #define MAX_FRAMES 16384
 uint8_t bitmap[BITMAP_SIZE];
 uint8_t protection_bitmap[BITMAP_SIZE];
 uint32_t page_directory[1024] __attribute__((aligned(4096))); // Each 4 KiB
 uint32_t first_page_table[1024] __attribute__((aligned(4096))); // In total 8 KiB
+
+#define DEBUG_HALT 0
 
 void paging_init() {
     for (uint32_t i = 0; i < 1024; i++)
@@ -28,8 +30,8 @@ void pmm_init()
 {
     memset(bitmap, 0, BITMAP_SIZE);
     memset(protection_bitmap, 0, BITMAP_SIZE);    
-    uint32_t kernel_start_index = kernel_start / PAGE_SIZE;
-    uint32_t kernel_end_index = (kernel_end + PAGE_SIZE - 1) / PAGE_SIZE;
+    uint32_t kernel_start_index = (uintptr_t)&kernel_start / PAGE_SIZE;
+    uint32_t kernel_end_index = ((uintptr_t)&kernel_end + PAGE_SIZE - 1) / PAGE_SIZE;
     for (uint32_t i = kernel_start_index; i < kernel_end_index; i++) {
         setBit(i);
         setProtectionBit(i);
@@ -38,6 +40,13 @@ void pmm_init()
         setBit(i);
         setProtectionBit(i);
     }
+
+    /*println(testBit(256) ? "Bit 256 is active" : "Bit 256 is inactive");
+    println(testBit(257) ? "Bit 257 is active" : "Bit 257 is inactive");
+    println(testBit(269) ? "Bit 269 is active" : "Bit 269 is inactive");
+    println(testBit(270) ? "Bit 270 is active" : "Bit 270 is inactive");
+    print("Bitmap index 32: ");
+    println(hexToString(bitmap[32]));*/
 }
 
 uint32_t vmm_create_virtual_addr(uint16_t directory_index, uint16_t table_index, uint16_t offset) {
@@ -55,7 +64,7 @@ struct Data {
     uint32_t offset;
 };
 
-struct Data vmm_convert_physical_addr(uint32_t virtual_addr) {
+struct Data vmm_decode_virtual_address(uint32_t virtual_addr) {
     struct Data result;
     result.dir_index = virtual_addr >> (12 + 10);
     result.table_index = virtual_addr >> (12) & 0x000003FF;
@@ -96,17 +105,71 @@ uint32_t* vmm_get_page_table(uint32_t dir_index, bool create, bool protect) {
     if (!create && !(page & 1)) return NULL;
     if (create) {
         if (page & 1) return NULL;
+        TIMED_CHECKPOINT("Allocating page\n");
         page = pmm_alloc_page(protect);
+        print(hexToString(page));
+        print("\n");
     }
     if (page == 0) return NULL;
     if (create) page_directory[dir_index] = page | 3;
+    TIMED_CHECKPOINT("Creating virtual address \n");
     uint32_t virt_addr = index_to_virtual_address(dir_index);
-    uint32_t* result = virt_addr;
+    uint32_t* result = (uint32_t*)virt_addr;
     if (create) {
         invlpg(virt_addr);
+        TIMED_CHECKPOINT("invalidating virtual address \n");
+        result[0] = 0;
+        result[1023] = 0;
+        TIMED_CHECKPOINT("after writing a 0");
         memset(result, 0, PAGE_SIZE);
+        TIMED_CHECKPOINT("after memset\n");
     }
     return result;
+}
+
+bool vmm_map_page(uint32_t phys_addr, uint32_t virt_addr, uint8_t flags) {
+    if (flags > 0x07) return false;
+    if (!(flags & 1)) return false;
+    if (virt_addr >= RECURSIVE_REGION_START) return false;
+    if (((phys_addr % PAGE_SIZE)) != 0 || ((virt_addr % PAGE_SIZE) != 0)) return false;
+    struct Data virt_data = vmm_decode_virtual_address(virt_addr);
+    uint32_t* page_table = NULL;
+    uint32_t index = page_directory[virt_data.dir_index];
+    if (!(index & 1)) {
+        page_table = vmm_get_page_table(virt_data.dir_index, true, false);
+    } else {
+        page_table = vmm_get_page_table(virt_data.dir_index, false, false);
+    }
+    if (page_table == NULL) return false;
+    uint32_t* entry = &page_table[virt_data.table_index];
+    if (*entry & 1) return false;
+    *entry = phys_addr | ((uint32_t)flags);
+    invlpg(virt_addr);
+    TIMED_CHECKPOINT("invalidating virtual address \n");
+    return true;
+}
+
+
+bool vmm_unmap_page(uint32_t virt_addr) {
+    if (virt_addr % PAGE_SIZE != 0) return false;
+    if (virt_addr >= RECURSIVE_REGION_START) return false;
+    struct Data virt_data = vmm_decode_virtual_address(virt_addr);
+    uint32_t* page_table = vmm_get_page_table(virt_data.dir_index, false, false);
+    if (page_table == NULL) return false;
+    uint32_t* pte = &page_table[virt_data.table_index];
+    if (!(*pte & 1)) return false;
+    *pte = 0;
+    invlpg(virt_addr);
+    return true;
+}
+
+uint32_t vmm_translate(uint32_t virtual_address) { // Translate from virtual address to physical address
+    struct Data d = vmm_decode_virtual_address(virtual_address);
+    uint32_t* page_table = vmm_get_page_table(d.dir_index, false, false);
+    if (page_table == NULL) return 0;
+    uint32_t* pte = &page_table[d.table_index];
+    if (!(*pte & 1)) return 0;
+    return (*pte & 0xFFFFF000) + d.offset;
 }
 /*
 

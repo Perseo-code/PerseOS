@@ -15,7 +15,13 @@ extern void paging_enable(uint32_t* page_directory);
 void pmm_init();
 uint32_t pmm_alloc_page(bool protection);
 bool pmm_free_page(uint32_t addr);
+
+#define RECURSIVE_REGION_START 0xFFC00000
+
 uint32_t* vmm_get_page_table(uint32_t dir_index, bool create, bool protect);
+bool vmm_map_page(uint32_t phys_addr, uint32_t virt_addr, uint8_t flags);
+bool vmm_unmap_page(uint32_t virt_addr);
+uint32_t vmm_translate(uint32_t virtual_address);
 
 static inline void invlpg(uint32_t addr) {
     asm volatile ("invlpg (%0)" :: "r"(addr) : "memory");

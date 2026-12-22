@@ -13,7 +13,7 @@ KERNEL_ELF  := $(BUILD_DIR)/kernel.elf
 ISO_IMAGE   := $(DIST_DIR)/PerseOS.iso
 
 
-C_SOURCES   := $(shell find kernel src shell -name "*.c")
+C_SOURCES   := $(shell find kernel src shell test -name "*.c")
 ASM_SOURCES := $(shell find boot src -name "*.asm")
 
 OBJECTS := \

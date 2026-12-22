@@ -58,6 +58,10 @@ void print(const char* text /*, const uint8_t color*/) {
     }
 }
 
+void println(const char* text) {
+    print(text);
+    print("\n");
+}
 void clean_screen() {
     /*We know that each character are 2 bytes. And the grid is 80x25
     So, we have to clean everything*/

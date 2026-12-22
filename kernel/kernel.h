@@ -10,3 +10,4 @@
 #include <fs/ramfs.h>
 #include <fs/pfs.h>
 #include <timer/timer.h>
+#include <tests/paging/vmm_test.h>
