@@ -3,13 +3,9 @@ PerseOS started off just a small project, and the team is beginning to get used 
 ### Architecture
 **x86** Is the main architecture.
 I will probably develop a version for x86_64, for newer computers.
-### Programming language
-**Hardware Interaction:** Assembly (NASM)
-**Practically everything else:** C++ & C
-### Min requirements:
-Since I haven't booted this kernel yet, I believe that when I add the shell, \
-a maximum of 64 MB of **RAM** for now. \
-x86 processor. [I might add x86_64 support. But not yet] \
+### Programming languages
+**ASM (NASM)** and **C**
+### Try it
 You can use a Live USB to test, since I haven't made an installer yet.
 ### Why PerseOS?
 - Full control of your machine
