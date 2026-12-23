@@ -14,7 +14,7 @@ typedef enum ATAResult {
 } ATAResult;
 
 
-#define SECTOR_SIZE 512;
+#define SECTOR_SIZE 512
 
 // Every port for ATA
 #define ATA_DATA_PORT 0x1F0

@@ -1,9 +1,7 @@
-/*#include <fs/pfs.hpp>
+#include <fs/pfs.h>
 #include <fs/fsresolver.h>
-#include <error/error.hpp>
+#include <error/error.h>
 #include <drivers/vga/vga.h>
-#include <stack.hpp>
-using namespace FS;
 #define INFINITE_LOOP_PROTECTION 10000000
 #define WRITE_U32_LE(buf, idx, val) do { \
     (buf)[(idx) + 0] = (uint8_t)((uint32_t)(val) & 0xFF); \
@@ -18,15 +16,15 @@ using namespace FS;
     ((uint32_t)(buf)[(idx) + 2] << 16) | \
     ((uint32_t)(buf)[(idx) + 3] << 24)   \
 )
-PFSNode* createPFSNode(Types type, const char* name, bool extension, PFSNode* parent, Mode mode, uint32_t lba, ATA* disk) {
-    PFSNode* result = (PFSNode*)kmalloc(sizeof(PFSNode));
-    if (result == nullptr) {
-        return nullptr;
+struct PFSNode* createPFSNode(Types type, const char* name, bool extension, struct PFSNode* parent, Mode mode, uint32_t lba, struct ATA* disk) {
+    struct PFSNode* result = (struct PFSNode*)kmalloc(sizeof(struct PFSNode));
+    if (result == NULL) {
+        return NULL;
     }
 
-    memset(result, 0, sizeof(PFSNode));
-    if (parent == nullptr) {
-        result->parent = nullptr;
+    memset(result, 0, sizeof(struct PFSNode));
+    if (parent == NULL) {
+        result->parent = NULL;
         result->parent_sector = 0;
         result->sibling_sector = 0;
     }
@@ -43,11 +41,11 @@ PFSNode* createPFSNode(Types type, const char* name, bool extension, PFSNode* pa
     return result;
 }
 
-uint8_t* encodePFSNode(PFSNode* node) {
+uint8_t* encodePFSNode(struct PFSNode* node) {
     print("A");
     uint8_t* result = (uint8_t*)kmalloc(SECTOR_SIZE);
     print("B");
-    if (result == nullptr) return nullptr;
+    if (result == NULL) return NULL;
     print("C");
     memset(result, 0, SECTOR_SIZE);
     print("D");
@@ -78,10 +76,10 @@ uint8_t* encodePFSNode(PFSNode* node) {
     return result;
 }
 
-PFSNode* decodePFSNode(const uint8_t* metadata) {
-    PFSNode* result = (PFSNode*)kmalloc(sizeof(PFSNode));
-    if (result == nullptr) return nullptr;
-    memset(result, 0, sizeof(PFSNode));
+struct PFSNode* decodePFSNode(const uint8_t* metadata) {
+    struct PFSNode* result = (struct PFSNode*)kmalloc(sizeof(struct PFSNode));
+    if (result == NULL) return NULL;
+    memset(result, 0, sizeof(struct PFSNode));
     int i = MAX_NAMESIZE;
 
     result->type = (Types)((metadata[i] >> 3) & 1);
@@ -113,30 +111,30 @@ PFSNode* decodePFSNode(const uint8_t* metadata) {
     }
 
     result->name[max_chars] = '\0';
-    result->child = nullptr;
-    result->parent = nullptr;
-    result->nextSibling = nullptr;
+    result->child = NULL;
+    result->parent = NULL;
+    result->nextSibling = NULL;
     result->children_loaded = false;
-    result->extension_child = nullptr;
+    result->extension_child = NULL;
     return result;
 }
 
-PFSNode* findPFSNode(const char* name, PFSNode* dir, ATA* disk, bool recursive) {
-    if (dir == nullptr)
-        return nullptr;
+struct PFSNode* findPFSNode(const char* name, struct PFSNode* dir, struct ATA* disk, bool recursive) {
+    if (dir == NULL)
+        return NULL;
     
     
     loadPFSNode(dir, disk);
 
-    if (dir->child == nullptr) {print("PFSFind is returning nullptr\n"); return nullptr;}
-    PFSNode *node = dir->child;
-    PFSNode *foundit;
+    if (dir->child == NULL) {print("PFSFind is returning NULL\n"); return NULL;}
+    struct PFSNode *node = dir->child;
+    struct PFSNode *foundit;
     while (node)
     {
         if (node->type == Folder && recursive)
         {
             foundit = findPFSNode(name, node, disk, true);
-            if (foundit != nullptr)
+            if (foundit != NULL)
             {
                 return foundit;
             }
@@ -148,13 +146,13 @@ PFSNode* findPFSNode(const char* name, PFSNode* dir, ATA* disk, bool recursive) 
         node = node->nextSibling;
     }
 
-    print("PFSFind is returning nullptr due to not finding the requested node\n");
-    return nullptr;
+    print("PFSFind is returning NULL due to not finding the requested node\n");
+    return NULL;
 }
 
-void loadPFSNode(PFSNode* parent, ATA* disk) {
+void loadPFSNode(struct PFSNode* parent, struct ATA* disk) {
     print("A\n");
-    if (parent == nullptr) {return;}
+    if (parent == NULL) {return;}
     print("B\n");
     if (parent->children_loaded) {return;}
     print("C\n");
@@ -165,10 +163,10 @@ void loadPFSNode(PFSNode* parent, ATA* disk) {
     print("E\n");
     uint32_t lba = parent->child_sector;
     uint8_t* raw = (uint8_t*)kmalloc(SECTOR_SIZE);
-    if (raw == nullptr) return;
-    disk->read28(lba, raw);
-    PFSNode* child = decodePFSNode(raw);
-    if (child == nullptr) {
+    if (raw == NULL) return;
+    read28(lba, raw);
+    struct PFSNode* child = decodePFSNode(raw);
+    if (child == NULL) {
         parent->children_loaded = false;
         kfree(raw);
         return;
@@ -179,9 +177,9 @@ void loadPFSNode(PFSNode* parent, ATA* disk) {
     while (child->sibling_sector != 0) {
         if (lba > 0x0FFFFFFF) break;
         lba = child->sibling_sector;
-        disk->read28(lba, raw);
+        read28(lba, raw);
         child->nextSibling = decodePFSNode(raw);
-        if (child->nextSibling == nullptr) break;
+        if (child->nextSibling == NULL) break;
         child->nextSibling->parent = child->parent;
         child = child->nextSibling;
     }
@@ -190,20 +188,20 @@ void loadPFSNode(PFSNode* parent, ATA* disk) {
     kfree(raw);
 }
 
-void freePFSNode(PFSNode* node) {
-    if (node->parent == nullptr) {
+void freePFSNode(struct PFSNode* node) {
+    if (node->parent == NULL) {
         return;
     }
     if (node->extension == true) {
         kfree(node->extension_child);
     }
-    PFSNode* parent = node->parent;
+    struct PFSNode* parent = node->parent;
     if (parent->child == node) {
         parent->child = node->nextSibling;
         kfree(node);
         return;
     }
-    PFSNode* prev = parent->child;
+    struct PFSNode* prev = parent->child;
     while (prev && prev->nextSibling != node) {
         prev = prev->nextSibling;
     }
@@ -214,18 +212,18 @@ void freePFSNode(PFSNode* node) {
     kfree(node);
 }
 
-bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
+bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk) {
     print("A\n");
-    if (parent == nullptr || child == nullptr)
+    if (parent == NULL || child == NULL)
         return false;
     
     loadPFSNode(parent, disk);
 
     child->parent = parent;
     child->parent_sector = parent->sector;
-    child->nextSibling = nullptr;
+    child->nextSibling = NULL;
     child->sibling_sector = 0;
-    if (parent->child == nullptr)
+    if (parent->child == NULL)
     {
         parent->has_children = true;
         parent->children_loaded = true;
@@ -237,7 +235,7 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
         print("Child sector: ");
         print(intToString(child->sector));
         print("\n");
-        print(child == nullptr ? "Child is nullptr" : "Child isn't nullptr");
+        print(child == NULL ? "Child is NULL" : "Child isn't NULL");
         print("\n");
         print(child->name);
         print("\n");
@@ -250,18 +248,18 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
         print("Parent encoded successfully");
         uint8_t* raw_child = encodePFSNode(child);
         print("Children encoded successfully");
-        disk->write28(parent->sector, raw_parent);
+        write28(parent->sector, raw_parent);
         print("F\n");
-        disk->write28(child->sector, raw_child);
+        write28(child->sector, raw_child);
         print("G\n");
         kfree(raw_parent);
         kfree(raw_child);
         print("H\n");
         return true;
     }
-    PFSNode* last = parent->child;
+    struct PFSNode* last = parent->child;
     uint32_t previous = 0;
-    while (last->nextSibling != nullptr) {
+    while (last->nextSibling != NULL) {
         if (last->sector == 0) return false;
         last = last->nextSibling;
         if (previous >= INFINITE_LOOP_PROTECTION) return false;
@@ -278,10 +276,10 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
     print("\n");
     print(intToString(last->sector));
     print("\n");
-    disk->write28(last->sector, raw_last);
+    write28(last->sector, raw_last);
     print("F");
     print("\n");
-    disk->write28(child->sector, raw_child);
+    write28(child->sector, raw_child);
     print("G");
     print("\n");
     kfree(raw_last);
@@ -290,18 +288,18 @@ bool appendPFSChild(PFSNode* parent, PFSNode* child, ATA* disk) {
     return true;
 }
 
-void writePFSNode(PFSNode* node, uint32_t& sector, ATA* disk) {
-    if (node == nullptr) return;
+void writePFSNode(struct PFSNode* node, uint32_t sector, struct ATA* disk) {
+    if (node == NULL) return;
     node->sector = sector;
     uint8_t* raw = encodePFSNode(node);
     
-    if (raw == nullptr) return;
+    if (raw == NULL) return;
 
-    disk->write28(sector, raw);
+    write28(sector, raw);
     kfree(raw);
 }
 
-uint8_t* encodeSuperblock(PFSSuperblock* block) {
+uint8_t* encodeSuperblock(struct PFSSuperblock* block) {
     uint8_t* result = (uint8_t*)kmalloc(SECTOR_SIZE);
     memset(result, 0, SECTOR_SIZE);
     int i = 0;
@@ -317,8 +315,8 @@ uint8_t* encodeSuperblock(PFSSuperblock* block) {
     return result;
 }
 
-PFSSuperblock* decodeSuperblock(const uint8_t* metadata) {
-    PFSSuperblock* result = (PFSSuperblock*)kmalloc(sizeof(PFSSuperblock));
+struct PFSSuperblock* decodeSuperblock(const uint8_t* metadata) {
+    struct PFSSuperblock* result = kmalloc(sizeof(struct PFSSuperblock));
     int i = 0;
     result->magic = READ_U32_LE(metadata, i);
     i += 4;
@@ -332,185 +330,193 @@ PFSSuperblock* decodeSuperblock(const uint8_t* metadata) {
     return result;
 }
 
-void PFS::updateSuperblock() {
-    superblock->total_written_sectors = lba;
-    uint8_t* buffer = encodeSuperblock(superblock);
-    disk->write28(1, buffer);
+void updateSuperblock(struct PFS* pfs) {
+    pfs->superblock->total_written_sectors = pfs->lba;
+    uint8_t* buffer = encodeSuperblock(pfs->superblock);
+    write28(1, buffer);
 }
 
-void PFS::format() {
+void pfs_init(struct ATA* disk, struct PFS* pfs) {
+    pfs->disk = disk;
+    pfs->lba = 0;
+    pfs->superblock = NULL;
+    pfs->root = NULL;
+    pfs->current = NULL;
+}
+
+void pfs_format(struct PFS* pfs) {
     print("Starting format.\n");
     print("Creating Superblock...");
-    superblock = createSuperBlock(2, disk->getTotalSectors());
+    pfs->superblock = createSuperBlock(2, getTotalSectors());
     print(" Done\n");
     print("Creating root...");
-    lba = 2;
-    root = createPFSNode(Folder, "/", false, nullptr, ReadWrite, lba, disk);
+    pfs->lba = 2;
+    pfs->root = createPFSNode(Folder, "/", false, NULL, ReadWrite, pfs->lba, pfs->disk);
     print(" Done\n");
     print("Encoding superblock...");
-    uint8_t* buffer = encodeSuperblock(superblock);
+    uint8_t* buffer = encodeSuperblock(pfs->superblock);
     print(" Done\n");
     print("Writing superblock to disk...");
-    disk->write28(1, buffer);
+    write28(1, buffer);
     print(" Done\n");
     print("Writing root folder to disk...");
-    writePFSNode(root, lba, disk);
+    writePFSNode(pfs->root, pfs->lba, pfs->disk);
     print(" Done\n");
-    kfree(superblock);
-    kfree(root);
-    superblock = nullptr;
-    root = nullptr;
-    current = nullptr;
-    lba++;
+    kfree(pfs->superblock);
+    kfree(pfs->root);
+    pfs->superblock = NULL;
+    pfs->root = NULL;
+    pfs->current = NULL;
+    pfs->lba++;
 }
 
-void PFS::mount() {
-    if (superblock != nullptr && root != nullptr && current != nullptr) {
+void pfs_mount(struct PFS* pfs) {
+    if (pfs->superblock != NULL && pfs->root != NULL && pfs->current != NULL) {
         print("Already mounted.\n");
         return;
     }
     print("Starting mount\n");
-    lba = 1;
+    pfs->lba = 1;
     uint8_t* buffer = (uint8_t*)kmalloc(SECTOR_SIZE);
-    if (buffer == nullptr) {
+    if (buffer == NULL) {
         return;
     }
     print("Reading superblock metadata...");
-    disk->read28(lba, buffer);
+    read28(pfs->lba, buffer);
     print(" Done\n");
     print("Decoding superblock...");
-    superblock = decodeSuperblock(buffer);
+    pfs->superblock = decodeSuperblock(buffer);
     print(" Done\n");
-    if (superblock->magic != PFS_MAGIC) {superblock->valid = false; print("The superblock's magic isn't valid\n"); return;}
-    lba++;
+    if (pfs->superblock->magic != PFS_MAGIC) {pfs->superblock->valid = false; print("The superblock's magic isn't valid\n"); return;}
+    pfs->lba++;
     print("Reading root...");
-    disk->read28(lba, buffer);
+    read28(pfs->lba, buffer);
     print(" Done\n");
     print("Decoding root...");
-    root = decodePFSNode(buffer);
+    pfs->root = decodePFSNode(buffer);
     print(" Done\n");
-    current = root;
+    pfs->current = pfs->root;
     print("Loading root folder to RAM...");
-    loadPFSNode(root, disk);
+    loadPFSNode(pfs->root, pfs->disk);
     print(" Done\n");
     print("Mounted successfully!\n");
-    lba = superblock->total_written_sectors;
+    pfs->lba = pfs->superblock->total_written_sectors;
 }
 
-void PFS::printData() {
+void pfs_printData(struct PFS* pfs) {
     print("Getting superblock info...\n");
     print("Magic: ");
-    print(hexToString(superblock->magic));
+    print(hexToString(pfs->superblock->magic));
     print("\n");
     print("All sectors: ");
-    print(intToString(superblock->total_sectors));
+    print(intToString(pfs->superblock->total_sectors));
     print("\n");
     print("Root sector: ");
-    print(intToString(superblock->root_lba));
+    print(intToString(pfs->superblock->root_lba));
     print("\n");
     print("Getting root info...\n");
     print("Has children: ");
-    print(root->has_children ? "true" : "false");
+    print(pfs->root->has_children ? "true" : "false");
     print("\n");
     print("Children Loaded: ");
-    print(root->children_loaded ? "true" : "false");
+    print(pfs->root->children_loaded ? "true" : "false");
     print("\n");
     print("Current Sector: ");
-    print(intToString(superblock->total_written_sectors));
+    print(intToString(pfs->superblock->total_written_sectors));
     print("\n");
 }
 
-void PFS::create(const char* path, Mode mode) {
-    PFSParentResult result = resolvePFSParent(path, root, current, disk);
+void pfs_create(const char* path, Mode mode, struct PFS* pfs) {
+    struct PFSParentResult result = resolvePFSParent(path, pfs->root, pfs->current, pfs->disk);
     if (result.err == true) {
-        RAISE(FSError, ERR_RESOLVE, false, "Could not resolve the path to the parent");
+        RAISE(FSERR, ERR_RESOLVE, false, "Could not resolve the path to the parent");
         return;
     }
-    if (result.parent == nullptr) {
-        RAISE(FSError, ERR_NULLPTR, false, "The path does not exist");
+    if (result.parent == NULL) {
+        RAISE(MEMERR, ERR_NULLPTR, false, "The path does not exist");
         return;
     }
 
-    PFSNode* newFile = createPFSNode(File, result.name, false, nullptr, mode, lba, disk);
-    if (result.parent->child == nullptr)
+    struct PFSNode* newFile = createPFSNode(File, result.name, false, NULL, mode, pfs->lba, pfs->disk);
+    if (result.parent->child == NULL)
     {
         result.parent->child = newFile;
     }
     else
     {
-        if (findPFSNode(result.name, result.parent, disk, false))
+        if (findPFSNode(result.name, result.parent, pfs->disk, false))
         {
-            RAISE(FSError, ERR_ALREADY_EXISTS, false, "");
+            RAISE(FSERR, ERR_ALREADY_EXISTS, false, "");
             return;
         }
 
-        appendPFSChild(result.parent, newFile, disk);
+        appendPFSChild(result.parent, newFile, pfs->disk);
     }
 
-    writePFSNode(result.parent, result.parent->sector, disk);
-    writePFSNode(newFile, lba, disk);
-    lba++;
-    this->updateSuperblock();
+    writePFSNode(result.parent, result.parent->sector, pfs->disk);
+    writePFSNode(newFile, pfs->lba, pfs->disk);
+    pfs->lba++;
+    updateSuperblock(pfs);
 }
 
-PFSNode* PFS::open(const char* path, Mode m) {
+struct PFSNode* pfs_open(const char* path, Mode m, struct PFS* pfs) {
     bool err = false;
-    PFSNode* node = resolvePFSPath(path, root, current, disk, &err);
+    struct PFSNode* node = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
     if (err) {
-        RAISE(FSError, ERR_RESOLVE, false, "Could not resolve path!");
-        return nullptr;
+        RAISE(FSERR, ERR_RESOLVE, false, "Could not resolve path!");
+        return NULL;
     }
-    if (node == nullptr) {
-        RAISE(FSError, ERR_COULD_NOT_OPEN, false, "Couldn't open file");
-        return nullptr;
+    if (node == NULL) {
+        RAISE(FSERR, ERR_COULD_NOT_OPEN, false, "Couldn't open file");
+        return NULL;
     }
 
     node->mode = m;
     return node;
 }
 
-void PFS::mdir(const char* path, Mode mode) {
-    PFSParentResult node = resolvePFSParent(path, root, current, disk);
+void pfs_mdir(const char* path, Mode mode, struct PFS* pfs) {
+    struct PFSParentResult node = resolvePFSParent(path, pfs->root, pfs->current, pfs->disk);
     if (node.err) {
-        RAISE(FSError, ERR_RESOLVE, false, "Resolve failed");
+        RAISE(FSERR, ERR_RESOLVE, false, "Resolve failed");
         return;
     }
-    if (node.parent == nullptr) {
-        RAISE(FSError, ERR_NULLPTR, false, "The parent of the specified file does not exist");
-        return;
-    }
-
-    if (findPFSNode(node.name, node.parent, disk)) {
-        RAISE(FSError, ERR_ALREADY_EXISTS, false, "The folder already exists. Name it differently");
+    if (node.parent == NULL) {
+        RAISE(MEMERR, ERR_NULLPTR, false, "The parent of the specified file does not exist");
         return;
     }
 
-    PFSNode* newFolder = createPFSNode(Folder, node.name, false, node.parent, mode, lba, disk);
-    if (newFolder == nullptr) {
-        RAISE(FSError, ERR_NULLPTR, false, "Couldn't create new folder");
+    if (findPFSNode(node.name, node.parent, pfs->disk, false)) {
+        RAISE(FSERR, ERR_ALREADY_EXISTS, false, "The folder already exists. Name it differently");
+        return;
+    }
+
+    struct PFSNode* newFolder = createPFSNode(Folder, node.name, false, node.parent, mode, pfs->lba, pfs->disk);
+    if (newFolder == NULL) {
+        RAISE(MEMERR, ERR_NULLPTR, false, "Couldn't create new folder");
         return;
     }
 
     print("LBA: ");
-    print(intToString(lba));
+    print(intToString(pfs->lba));
     print("\n");
-    lba++;
+    pfs->lba++;
 
-    appendPFSChild(node.parent, newFolder, disk);
+    appendPFSChild(node.parent, newFolder, pfs->disk);
 
-    this->updateSuperblock();
+    updateSuperblock(pfs);
 }
 
-void PFS::ls(const char* path) {
+void pfs_ls(const char* path, struct PFS* pfs) {
     bool err = false;
-    PFSNode* result = resolvePFSPath(path, root, current, disk, &err); 
+    struct PFSNode* result = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err); 
 
     if (err == true) {
-        RAISE(FSError, ERR_RESOLVE, false, "Resolve failed!");
+        RAISE(FSERR, ERR_RESOLVE, false, "Resolve failed!");
         return;
     }
-    if (result == nullptr) {
-        RAISE(FSError, ERR_NULLPTR, false, "Couldn't find any PFSNodes in memory!!");
+    if (result == NULL) {
+        RAISE(MEMERR, ERR_NULLPTR, false, "Couldn't find any struct PFSNodes in memory!!");
         return;
     }
     if (result->type == File) {
@@ -523,8 +529,8 @@ void PFS::ls(const char* path) {
         return;
     }
 
-    loadPFSNode(result, disk);
-    PFSNode* last = result->child;
+    loadPFSNode(result, pfs->disk);
+    struct PFSNode* last = result->child;
     while (last) {
         print(last->name);
         if (last->type == Folder) {
@@ -535,16 +541,16 @@ void PFS::ls(const char* path) {
     }
 }
 
-void PFS::getSectorData(uint32_t sector) {
+void pfs_getSectorData(uint32_t sector) {
     uint8_t* data = (uint8_t*)kmalloc(SECTOR_SIZE);
-    disk->read28(sector, data);
-    if (data == nullptr) {
+    read28(sector, data);
+    if (data == NULL) {
         kfree(data);
         print("Unknown Sector\n");
         return;
     }
     
-    PFSNode* node = decodePFSNode(data);
+    struct PFSNode* node = decodePFSNode(data);
     print("Name: ");
     print(node->name);
     print("\n");
@@ -556,49 +562,63 @@ void PFS::getSectorData(uint32_t sector) {
     print("\n");
 }
 
-void PFS::cd(const char* path) {
+void pfs_cd(const char* path, struct PFS* pfs) {
     bool err = false;
-    PFSNode* target = resolvePFSPath(path, root, current, disk, &err);
+    struct PFSNode* target = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
     if (err) {
-        RAISE(FSError, ERR_NOT_FOUND, false, path);
+        RAISE(FSERR, ERR_NOT_FOUND, false, path);
         return;
     }
 
-    if (target == nullptr) {
-        RAISE(FSError, ERR_NOT_FOUND, false, "Target is null pointer");
+    if (target == NULL) {
+        RAISE(FSERR, ERR_NOT_FOUND, false, "Target is null pointer");
         return;
     }
 
     if (target->type != Folder) {
-        RAISE(FSError, ERR_NOT_A_FOLDER, false, "");
+        RAISE(FSERR, ERR_NOT_A_FOLDER, false, "");
         return;
     }
     
-    current = target;
+    pfs->current = target;
 }
 
-void PFS::pwd()
+void pfs_pwd(struct PFS* pfs)
 {
-    if (current->parent == nullptr)
+    if (pfs->current->parent == NULL)
     {
         print("/");
         return;
     }
 
-    Stack<PFSNode *, 64> dirs;
-    PFSNode *dir = current;
-    while (dir->parent != nullptr)
+    struct PFSNode** dirs = NULL;
+    size_t dir_size = 0;
+    struct PFSNode *dir = pfs->current;
+    while (dir->parent != NULL)
     {
-        dirs.push(dir);
+        struct PFSNode** temp_dirs = krealloc(dirs, (dir_size + 1) * sizeof(struct PFSNode*));
+        if (!temp_dirs) {
+            return;
+        }
+        dirs = temp_dirs;
+        dirs[dir_size] = dir; 
         dir = dir->parent;
+        dir_size++;
     }
 
-    while (!dirs.empty())
+
+    reverse(dirs, (dir_size) * sizeof(struct PFSNode*));
+    size_t count = 0;
+    while (count < dir_size)
     {
-        PFSNode *printme = dirs.pop();
+        struct PFSNode *printme = dirs[count];
         print("/");
         print(printme->name);
+        count++;
     }
-    print("/");
+    if (pfs->current->type == Folder) {
+        print("/");
+    }
     print("\n");
-}*/
+    kfree(dirs);
+}
