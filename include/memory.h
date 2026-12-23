@@ -13,11 +13,9 @@ struct BlockHeader {
 #define HEADER_SIZE \
     ((sizeof(struct BlockHeader) + 7) & ~(size_t)7)
 
-#define PAGE_SIZE 4096
+#define HEAP_START 0xD0000000
 
-static uint8_t* heap_start;
 extern struct BlockHeader* firstBlock;
-static uint8_t* heap_end;
 
 void heap_init();
 void* kmalloc(uintptr_t size);

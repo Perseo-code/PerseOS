@@ -11,3 +11,4 @@
 #include <fs/pfs.h>
 #include <timer/timer.h>
 #include <tests/paging/vmm_test.h>
+#include <tests/memory/memorytest.h>
