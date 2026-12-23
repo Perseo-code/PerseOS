@@ -1,0 +1,539 @@
+/*
+#pragma once
+#include <fs/fsnode.h>
+#include <fs/fsresolver.h>
+#include <memory.h>
+#include <stack.hpp>
+#include <string.h>
+#include <stddef.h>
+#include <error/error.h>
+#include <drivers/vga/vga.h>
+class RamFS
+{
+private:
+    FSNode *root;
+    FSNode *current;
+public:
+    void init()
+    {
+        // print("RamFS::init()\n");
+
+        root = createNode("/", Folder, nullptr, 0, nullptr, nullptr, nullptr);
+
+        /*if (root == nullptr)
+            print("root is nullptr\n");
+        else
+            print("root OK\n");
+        
+        current = root;
+
+        /*if (current == nullptr)
+            print("current is nullptr\n");
+        else
+            print("current OK\n");
+        
+    }
+
+    
+    void mkdir(const char *n)
+    {
+        /*print("root = ");
+        print(hexToString((uint32_t)root));
+        print("\ncurrent = ");
+        print(hexToString((uint32_t)current));
+        print("\n");*/
+        /*print("Creating folder: ");
+        print(n);
+        print("\n");
+        */
+        /*if (current == nullptr) {
+            print("current is nullptr\n");
+        }
+        else {
+            print("current OK\n");
+        }
+        bool err = false;
+        ParentResult p = resolveParent(n, root, current, err);
+
+        if (err) {
+            RAISE(FSERR, ERR_PARENT_NOT_FOUND, false, n);
+            return;
+        }
+        if (p.parent == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, n);
+            return;
+        }
+        FSNode* newDir = createNode(p.name, Folder, p.parent, 0, nullptr, nullptr, nullptr);
+        
+        /*if (newDir == current)
+            print("newDir == current\n");
+        else
+            print("newDir != current\n");
+        if (p.parent->firstChild == nullptr)
+        {
+            p.parent->firstChild = newDir;
+            return;
+        }
+        else
+        {
+            if (findNode(p.name, current, p.parent, false))
+            {
+                RAISE(FSERR, ERR_ALREADY_EXISTS, false, p.name);
+                return;
+            }
+
+            appendChild(p.parent, newDir);
+        }
+    }
+
+                                                                                                
+    void ls(const char *n)
+    {
+        // print("this = ");
+        // print(hexToString((uint32_t)this));
+        FSNode* dir = resolvePath(n, root, current);
+        if (dir->firstChild == nullptr)
+        {
+            print("(empty)\n");
+            return;
+        }
+        FSNode *last = dir->firstChild;
+        while (last)
+        {
+            print(last->name);
+            if (last->type == Folder)
+            {
+                print("/");
+            }
+
+            if (dir->type == File)
+            {
+                print(dir->name);
+                return;
+            }
+            print("\n");
+            last = last->nextSibling;
+        }
+    }
+
+    void cd(const char *n)
+    {
+
+        FSNode* dir = resolvePath(n, root, current);
+
+        if (dir == nullptr) {
+            RAISE(FSERR, ERR_NULLPTR, false, n);
+            return;
+        }
+
+        if (dir->type != Folder) {
+            RAISE(FSERR, ERR_NOT_A_FOLDER, false, n);
+            return;
+        }
+
+        current = dir;
+    }
+
+    void pwd()
+    {
+        if (current->parent == nullptr)
+        {
+            print("/");
+            return;
+        }
+
+        Stack<FSNode *, 64> dirs;
+        FSNode *dir = current;
+        while (dir->parent != nullptr)
+        {
+            dirs.push(dir);
+            dir = dir->parent;
+        }
+
+        while (!dirs.empty())
+        {
+            FSNode *printme = dirs.pop();
+            print("/");
+            print(printme->name);
+        }
+        print("/");
+        print("\n");
+    }
+
+    void create(const char *n)
+    {
+        bool err = false;
+        ParentResult p = resolveParent(n, root, current, err);
+        if (err) {
+            RAISE(FSERR, ERR_RESOLVE, false, "");
+            return;
+        }
+        if (p.parent == nullptr) {
+            RAISE(FSERR, ERR_NULLPTR, false, n);
+            return;
+        }
+
+
+        FSNode *newFile = createNode(p.name, File, p.parent, 0, nullptr, nullptr, nullptr);
+
+        if (p.parent->firstChild == nullptr)
+        {
+            p.parent->firstChild = newFile;
+            return;
+        }
+        else
+        {
+            if (findNode(p.name, current, p.parent, false))
+            {
+                RAISE(FSERR, ERR_ALREADY_EXISTS, false, "");
+                return;
+            }
+
+            appendChild(p.parent, newFile);
+        }
+    }
+
+    void gettype(const char *n)
+    {
+        FSNode* dir = resolvePath(n, root, current);
+        if (dir == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, n);
+            return;
+        }
+
+        switch (dir->type)
+        {
+        case File:
+            print(dir->name);
+            print(" is a file\n");
+            break;
+        default:
+            print(dir->name);
+            print(" is a folder\n");
+            break;
+        }
+    }
+
+    void write(const char *filename, const char *content, bool overwrite = true)
+    {
+        if (filename == nullptr || content == nullptr)
+        {
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+            return;
+        }
+
+        FSNode* file = resolvePath(filename, root, current);
+
+        if (file == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
+            return;
+        }
+        uint32_t len = 0;
+        if (overwrite)
+        {
+            if (file->data != nullptr)
+            {
+                kfree(file->data);
+            }
+            len = strlen(content);
+            file->data = (char *)kmalloc(len + 1);
+            /*print("data ptr: ");
+            print(hexToString((uint32_t)fileToModify->data));
+            print("\n");
+
+            print("content ptr: ");
+            print(hexToString((uint32_t)content));
+            print("\n");
+            if (file->data == nullptr)
+            {
+                RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
+                return;
+            }
+            strcpy(file->data, content);
+            file->size = len;
+            /*print("direct read: ");
+            print(fileToModify->data);
+            print("\n");
+        }
+        else
+        {
+            uint32_t oldLen = 0;
+
+            if (file->data != nullptr)
+            {
+                oldLen = strlen(file->data);
+            }
+
+            uint32_t newLen = oldLen + strlen(content);
+
+            char *temp = (char *)kmalloc(newLen + 1);
+
+            if (temp == nullptr)
+            {
+                RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
+                return;
+            }
+
+            temp[0] = '\0'; // important if old data is empty
+
+            if (file->data != nullptr)
+            {
+                stradd(temp, file->data, content);
+                kfree(file->data);
+            }
+            else
+            {
+                strcpy(temp, content);
+            }
+
+            file->data = temp;
+            file->size = newLen;
+        }
+    }
+
+    void read(const char *filename)
+    {
+        if (filename == nullptr)
+        {
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+            return;
+        }
+
+        FSNode* file = resolvePath(filename, root, current);
+        if (file == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
+            return;
+        }
+
+        if (file->type != File)
+        {
+            RAISE(FSERR, ERR_NOT_A_FILE, false, file->name);
+            return;
+        }
+
+        if (file->data == nullptr)
+        {
+            print("(Empty file)\n");
+            return;
+        }
+        print(file->data);
+        print("\n");
+    }
+
+    void size(const char *filename)
+    {
+        if (filename == nullptr)
+        {
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+            return;
+        }
+        FSNode* file = resolvePath(filename, root, current);
+
+        if (file == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
+            return;
+        }
+
+        print("Current size of ");
+        print(file->name);
+        print(": ");
+        print(intToString(file->size));
+        print("\n");
+        print("Unused bytes: ");
+        print(intToString((4096 - 1) - file->size));
+        print("\n");
+    }
+
+    void rm(const char *filename, bool recursive)
+    {
+        if (filename == nullptr)
+        {
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+            return;
+        }
+
+        FSNode *node = resolvePath(filename, root, current);
+
+        if (node == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, filename);
+            return;
+        }
+        if (recursive && node->type == Folder)
+        {
+            recursiveDestroy(node);
+            return;
+        }
+        if (node->type != File)
+        {
+            RAISE(FSERR, ERR_NOT_A_FILE, false, filename);
+            return;
+        }
+        destroyNode(node);
+    }
+
+    void rmdir(const char *dirname)
+    {
+        if (dirname == nullptr)
+        {
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+            return;
+        }
+
+        FSNode *folderToRemove = resolvePath(dirname, root, current);
+        if (folderToRemove == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, dirname);
+            return;
+        }
+
+        if (folderToRemove->type != Folder)
+        {
+            RAISE(FSERR, ERR_NOT_A_FOLDER, false, dirname);
+            return;
+        }
+        if (folderToRemove->firstChild != nullptr)
+        {
+            RAISE(FSERR, ERR_DIRECTORY_NOT_EMPTY, false, dirname);
+            return;
+        }
+        destroyNode(folderToRemove);
+    }
+
+    void recursiveDestroy(FSNode *folder)
+    {
+
+        FSNode *last = folder->firstChild;
+
+        while (last)
+        {
+            FSNode *next = last->nextSibling;
+            if (last->type == File)
+            {
+                destroyNode(last);
+            }
+            else if (last->type == Folder)
+            {
+                recursiveDestroy(last);
+            }
+            last = next;
+        }
+        destroyNode(folder);
+    }
+
+    void rename(const char *name, const char *destiny)
+    {
+        FSNode *node = resolvePath(name, root, current);
+        if (node == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, name);
+            return;
+        }
+
+        strcpy(node->name, destiny);
+    }
+
+    void copy(const char *name, const char *destiny)
+    {
+        FSNode *node = resolvePath(name, root, current);
+        if (node == nullptr && destiny == nullptr)
+        {
+            RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+            return;
+        }
+        
+        bool err = false;
+        ParentResult dest = resolveParent(destiny, root, current, err);
+        if (err) {
+            RAISE(FSERR, ERR_PARENT_NOT_FOUND, false, destiny);
+            return;
+        }
+
+        if (node == nullptr)
+        {
+            RAISE(FSERR, ERR_NOT_FOUND, false, name);
+            return;
+        }
+        if (findNode(dest.name, current, dest.parent, false) != nullptr)
+        {
+            RAISE(FSERR, ERR_ALREADY_EXISTS, false, dest.name);
+            return;
+        }
+
+        FSNode *newCopy = cloneNode(node, dest.parent);
+
+        strcpy(newCopy->name, dest.name);
+        if (dest.parent->firstChild == nullptr)
+        {
+            dest.parent->firstChild = newCopy;
+        }
+        else
+        {
+           if (findNode(dest.name, current, dest.parent, false))
+            {
+                RAISE(FSERR, ERR_ALREADY_EXISTS, false, dest.name);
+                return;
+            }
+
+            appendChild(dest.parent, newCopy);
+        }
+    }
+
+    void find(const char *name)
+    {
+        FSNode *node = resolvePath(name, root, current);
+        if (node == nullptr)
+        {
+            RAISE(FSERR, ERR_NULLPTR, false, name);
+            return;
+        }
+
+        Stack<FSNode *, 64> dirs;
+        FSNode *dir = node;
+        while (dir->parent != nullptr)
+        {
+            dirs.push(dir);
+            dir = dir->parent;
+        }
+
+        print("File or Folder found at: ");
+        while (!dirs.empty())
+        {
+            FSNode *printme = dirs.pop();
+            print("/");
+            print(printme->name);
+        }
+        if (dir->type == Folder)
+        {
+            print("/");
+        }
+        print("\n");
+    }
+    char *getData(FSNode *node)
+    {
+        if (node == nullptr)
+        {
+            return nullptr;
+        }
+
+        char *copiedData = nullptr;
+        if (node->data != nullptr)
+        {
+            uint32_t len = strlen(node->data);
+            copiedData = (char *)kmalloc(len + 1);
+            strcpy(copiedData, node->data);
+        }
+        return copiedData;
+    }
+    FSNode *getCurrent()
+    {
+        return current;
+    }
+};
+
+inline RamFS ramfs;*/
