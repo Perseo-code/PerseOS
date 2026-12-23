@@ -21,8 +21,8 @@ void init() {
     print("Heap initialized successfully\n");
     asm volatile ("sti"); // Enable interruptions
     print("Interruptions enabled successfully.\n");
+    ramfs_init(ramfs);
     clean_screen();
-    //ramfs.init();
     //is_ramfs = true;
     //ATA* disk = (ATA*)kmalloc(sizeof(ATA));
 
@@ -32,8 +32,8 @@ void init() {
 
 void kernel_main() {
     init();
-    print("Welcome to PerseOS \n");
-    print("Write 'help' to see every command for now \n");
+    printColor("Welcome to PerseOS!\n", VGA_GREEN, VGA_BLACK);
+    printColor("Write 'help' to see every command for now\n", VGA_BLACK, VGA_CYAN);
     shell_init();
     while (true) {}
 }

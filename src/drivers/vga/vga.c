@@ -52,10 +52,16 @@ void putchar(char character, uint8_t color)
     }
 }
 
-void print(const char* text /*, const uint8_t color*/) {
+void printColor(const char* text, VGAColors color, VGAColors background) {
+    uint8_t full_color = (background << 4) | (color & 0x0F);
     for (uint32_t i = 0; i < strlen(text); i++) {
-        putchar(text[i], VGA_WHITE);
+        putchar(text[i], full_color);
     }
+
+}
+
+void print(const char* text) {
+    printColor(text, VGA_GREY, VGA_BLACK);
 }
 
 void println(const char* text) {

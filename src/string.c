@@ -234,15 +234,18 @@ bool streq(const char* a, const char* b)
     return *a == *b;
 }
 
-void join(char* dest, const char* appended, size_t pos) {
+bool join(char* dest, const char* appended, size_t capacity, size_t pos)
+{
     size_t appended_size = strlen(appended);
-    size_t dest_size = strlen(dest) + 1;
-    if (pos + appended_size > dest_size) return;
-    for (size_t written = 0; written < appended_size; written++) {
-        dest[pos + written] = appended[written];
-    }
-}
 
+    if (pos + appended_size >= capacity)
+        return false;
+
+    memcpy(dest + pos, appended, appended_size);
+    dest[pos + appended_size] = '\0';
+
+    return true;
+}
 
 void* memset(void* dest, int val, unsigned long count) {
     unsigned char* ptr = (unsigned char*)dest;

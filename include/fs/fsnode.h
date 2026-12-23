@@ -1,4 +1,4 @@
-/*#pragma once
+#pragma once
 #include <stdint.h>
 #include <stddef.h>
 #include <drivers/ATA/ATA.h>
@@ -76,4 +76,4 @@ uint8_t* encodePFSNode(struct PFSNode* node);
 struct PFSNode* decodePFSNode(const uint8_t* metadata);
 struct PFSNode* findPFSNode(const char* n, struct PFSNode* dir, struct ATA* disk, bool recursive);
 void loadPFSNode(struct PFSNode* parent, struct ATA* disk); 
-bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk);*/
+bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk);

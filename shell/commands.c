@@ -2,6 +2,9 @@
 #include <string.h>
 #include <error/error.h>
 #include <stddef.h>
+
+struct RamFS* ramfs;
+
 void tokenize(ParsedCommand* pcmd) {
     pcmd->argc = 0;
     int i = 0;
@@ -79,51 +82,82 @@ ParsedCommand cmd_cutter(const char* command){
     return result;
 }
 
-void help(ParsedCommand* n) {  
-    print("Commands: \n");
-    for (int i = 0; i < CMDS; i++) {
-        size_t command_name = strlen(commands[i].name) + 1;
-        size_t command_desc = strlen(commands[i].description) + 1;
-        size_t num_size = command_name + command_desc;
-        char* num = (char*)kmalloc(num_size);
-        memset(num, 32, num_size);
-        strcpy(num, commands[i].name);
-        join(num, " -> ", command_name - 1);
-        size_t current = command_name + 4;
-        join(num, commands[i].description, current);
-        print(num);
+// bool is_ramfs;
+
+void help(ParsedCommand* n)
+{
+    print("Commands:\n");
+
+    for (int i = 0; i < CMDS; i++)
+    {
+        size_t name_size = strlen(commands[i].name);
+        size_t desc_size = strlen(commands[i].description);
+
+        size_t buffer_size = name_size + 4 + desc_size + 1;
+
+        char* buffer = kmalloc(buffer_size);
+        if (!buffer)
+            return;
+
+        memset(buffer, 0, buffer_size);
+
+        strcpy(buffer, commands[i].name);
+        join(buffer, " -> ", buffer_size, name_size);
+        join(buffer, commands[i].description, buffer_size, name_size + 4);
+
+        print(buffer);
         print("\n");
+
+        kfree(buffer);
     }
 }
 
-void man(ParsedCommand* name) {
-    bool found = false;
-    int i = 0; 
-    for (;i < CMDS; i++) {
-        if (streq(commands[i].name, name->argv[0])) {
-            found = true;
+void man(ParsedCommand* name)
+{
+    int i;
+
+    for (i = 0; i < CMDS; i++)
+    {
+        if (streq(commands[i].name, name->argv[0]))
             break;
-        }
     }
 
-    if (!found) {
+    if (i == CMDS)
+    {
         print("The command ");
         print(name->argv[0]);
-        print(" does not exist");
+        print(" does not exist\n");
         return;
     }
 
-    size_t command_name = strlen(commands[i].name) + 1;
-    size_t command_desc = strlen(commands[i].description) + 1;
-    size_t num_size = command_name + command_desc;
-    char* num = (char*)kmalloc(num_size);
-    memset(num, 32, num_size);
-    strcpy(num, commands[i].name);
-    join(num, " -> ", command_name - 1);
-    size_t current = command_name + 4;
-    join(num, commands[i].description, current);
-    print(num);
+    size_t name_size = strlen(commands[i].name);
+    size_t desc_size = strlen(commands[i].description);
+
+    size_t buffer_size = name_size + 4 + desc_size + 1;
+
+    char* buffer = kmalloc(buffer_size);
+    if (!buffer)
+    {
+        print("Failed to allocate memory\n");
+        return;
+    }
+
+    memset(buffer, 0, buffer_size);
+
+    strcpy(buffer, commands[i].name);
+
+    if (!join(buffer, " -> ", buffer_size, name_size) ||
+        !join(buffer, commands[i].description, buffer_size, name_size + 4))
+    {
+        print("Failed to construct command description\n");
+        kfree(buffer);
+        return;
+    }
+
+    print(buffer);
     print("\n");
+
+    kfree(buffer);
 }
 
 void echo(ParsedCommand* whattoprint) {
@@ -180,7 +214,7 @@ void get_seconds(ParsedCommand* n) {
 }
 
 void version(ParsedCommand* n) {
-    print("PerseOS v0.2");
+    print("PerseOS v0.3");
     print("\n");
 }
 
@@ -188,13 +222,121 @@ void clear(ParsedCommand* n) {
     clean_screen();
 }
 
+void list(ParsedCommand* n) {
+    //if (is_ramfs) {
+    ramfs_ls(n->argv[0], ramfs);
+    /*} else {
+        persistent_filesystem.ls(n->argv[0]);
+    }*/
+}
+
+/*void format(ParsedCommand* n) {
+    persistent_filesystem.format();
+}
+
+void mount(ParsedCommand* n) {
+    persistent_filesystem.mount();
+    is_ramfs = false;
+}
+
+void umount(ParsedCommand* n) {
+    is_ramfs = true;
+}*/
+
+void makedir(ParsedCommand* n) {
+    //if (is_ramfs) {
+    ramfs_mkdir(n->argv[0], ramfs);
+    /*} else {
+        persistent_filesystem.mdir(n->argv[0], ReadWrite);
+    }*/
+}
+
+void changedir(ParsedCommand* n) {
+    //if (is_ramfs) {
+        ramfs_cd(n->argv[0], ramfs);
+    /*} else {
+        persistent_filesystem.cd(n->argv[0]);
+    }*/
+}
+
+void yourpath(ParsedCommand*) {
+    ramfs_pwd(ramfs);
+}
+
+void createFile(ParsedCommand* n) {
+    ramfs_create(n->argv[0], ramfs);
+}
+
+void type(ParsedCommand* n) {
+    ramfs_gettype(n->argv[0], ramfs);
+}
+
+void write(ParsedCommand* n) {
+    bool _override = false;
+    if (streq(n->argv[2], "true")) _override = true;
+    ramfs_write(n->argv[0], n->argv[1], _override, ramfs);
+}
+
+void read(ParsedCommand* n) {
+    ramfs_read(n->argv[0], ramfs);
+}
+
+void size(ParsedCommand* n) {
+    ramfs_size(n->argv[0], ramfs);
+}
+
+void remove(ParsedCommand* n) {
+    bool recursive = streq(n->argv[1], "r");
+    ramfs_rm(n->argv[0], recursive, ramfs);
+}
+
+void removeDir(ParsedCommand* n) {
+    ramfs_rmdir(n->argv[0], ramfs);
+}
+
+void move(ParsedCommand* n) {
+    ramfs_rename(n->argv[0], n->argv[1], ramfs);
+}
+
+void copy(ParsedCommand* n) {
+    ramfs_copy(n->argv[0], n->argv[1], ramfs);
+}
+
+void find(ParsedCommand* n) {
+    ramfs_find(n->argv[0], ramfs);
+}
+
+/*inline void getSectorData(ParsedCommand* n) {
+    if (!is_ramfs) {
+        bool ok;
+        persistent_filesystem.getSectorData(stringToUInt32(n->argv[0], &ok));
+    } else {
+        print("You're not in a persistent filesystem\n");
+    }
+
+    return;
+}
+*/
+
+/*
+inline void exists(ParsedCommand* n) {
+    print(persistent_filesystem.disk_exists() ? "The disk exists" : "The disk does not exist");
+    print("\n");
+}
+
+inline void printDiskData(ParsedCommand* n) {
+    persistent_filesystem.printData();
+}
+*/
+
+
 const CMD commands[] = {
     { help, "help", "Show this message"},
     { man, "man", "See only the help message for a command. Args: man <cmd>"},
     { version, "version", "See the OS's version" },
     { clear, "clear", "Clear the screen"},
     { echo, "echo", "Write something on the terminal. Use: echo <message>" },
-    /*{ list, "ls", "Print the files that exist in this folder" },
+    { list, "ls", "Print the files that exist in this folder" },
     { makedir, "mkdir", "Create a folder with <arg> name"},
     { changedir, "cd", "Move through the filesystem" },
     { yourpath, "pwd", "Print your location in the filesystem" },
@@ -206,9 +348,9 @@ const CMD commands[] = {
     { move, "ren", "Rename a file/directory. Args: move <origin> <destiny>"},
     { copy, "copy", "Copy a file/directory. Args: copy <origin> <destiny>"},
     { size, "size", "Print the size of a file. Args: size <filename>"},
-    { type, "type", "Print if <arg> is a folder or a file" },*/
+    { type, "type", "Print if <arg> is a folder or a file" },
     { mem, "mem", "Gives data about the allocated memory" },
-    //{ find, "find", "Look for a file/folder. Args: find <file/folder>"},
+    { find, "find", "Look for a file/folder. Args: find <file/folder>"},
     { get_millis, "millis", "Shows the time variable."},
     { get_seconds, "seconds", "Shows the time variable but in seconds."},
     /*{ exists, "exists", "Says if the ATA device exists or not"},
