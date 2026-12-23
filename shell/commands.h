@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <fs/ramfs.h>
 #include <timer/timer.h>
-//#include <fs/pfs.h>
+#include <fs/pfs.h>
 #include <string.h>
 #define MAX_ARGS 15
 #define MAX_ARG_LENGTH 64
@@ -27,7 +27,7 @@ typedef struct CMD {
 } CMD;
 
 extern struct RamFS* ramfs;
-
+extern struct PFS* pfs;
 extern const CMD commands[];
 
 extern const size_t CMDS;

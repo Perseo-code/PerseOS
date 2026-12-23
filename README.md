@@ -1,5 +1,5 @@
 # PerseOS: Your open-source minimalist OS
-PerseOS started off just a small project, and the team is beginning to get used to how this kind of low-level works.
+PerseOS started off just a small project, and Perseo (me) is beginning to get used to how this kind of low-level programming works.
 ### Architecture
 **x86** Is the main architecture.
 I will probably develop a version for x86_64, for newer computers.
@@ -21,4 +21,4 @@ There's only one person behind it all, so fixing bugs will take a longer time th
 ### License:
 This project is licensed under the GNU General Public License v3.0 - See the [LICENSE](LICENSE) file for details.
 
-Copyright (C) 2026 [PerseOS team](https://perseos.duckdns.org/)
+Copyright (C) 2026 [Perseo](https://perseos.duckdns.org/)

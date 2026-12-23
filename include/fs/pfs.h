@@ -33,14 +33,14 @@ struct PFS {
 void pfs_init(struct ATA* disk, struct PFS* pfs);
 
 
-void pfs_format();
-void pfs_mount();
-void pfs_create(const char* path, Mode mode);
-struct PFSNode* pfs_open(const char* path, Mode mode);
-void pfs_mdir(const char* path, Mode mode);
-void pfs_ls(const char* path);
-void pfs_cd(const char* path);
-void pfs_printData();
-void pfs_updateSuperblock();
+void pfs_format(struct PFS* pfs);
+void pfs_mount(struct PFS* pfs);
+void pfs_create(const char* path, Mode mode, struct PFS* pfs);
+struct PFSNode* pfs_open(const char* path, Mode mode, struct PFS* pfs);
+void pfs_mdir(const char* path, Mode mode, struct PFS* pfs);
+void pfs_ls(const char* path, struct PFS* pfs);
+void pfs_cd(const char* path, struct PFS* pfs);
+void pfs_printData(struct PFS* pfs);
+void pfs_updateSuperblock(struct PFS* pfs);
 void pfs_getSectorData(uint32_t sector);
-void pfs_pwd();
+void pfs_pwd(struct PFS* pfs);

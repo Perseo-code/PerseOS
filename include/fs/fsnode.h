@@ -71,7 +71,7 @@ void destroyNode(struct FSNode *node);
 struct FSNode *findNode(const char *name, struct FSNode* current, struct FSNode *dir, bool recursive);
 struct FSNode *cloneNode(struct FSNode *node, struct FSNode *parent);
 bool appendChild(struct FSNode* parent, struct FSNode* child);
-struct PFSNode* createPFSNode(Types, const char*, bool, Mode mode, uint32_t *lba, struct ATA* disk, struct PFSNode* parent);
+struct PFSNode* createPFSNode(Types type, const char* name, bool extension, struct PFSNode* parent, Mode mode, uint32_t lba, struct ATA* disk);
 uint8_t* encodePFSNode(struct PFSNode* node);
 struct PFSNode* decodePFSNode(const uint8_t* metadata);
 struct PFSNode* findPFSNode(const char* n, struct PFSNode* dir, struct ATA* disk, bool recursive);

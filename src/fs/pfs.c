@@ -2,6 +2,7 @@
 #include <fs/fsresolver.h>
 #include <error/error.h>
 #include <drivers/vga/vga.h>
+#include <array.h>
 #define INFINITE_LOOP_PROTECTION 10000000
 #define WRITE_U32_LE(buf, idx, val) do { \
     (buf)[(idx) + 0] = (uint8_t)((uint32_t)(val) & 0xFF); \

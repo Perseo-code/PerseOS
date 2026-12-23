@@ -82,8 +82,9 @@ ParsedCommand cmd_cutter(const char* command){
     return result;
 }
 
-// bool is_ramfs;
-
+bool is_ramfs = true;
+bool mounted = false;
+struct PFS* pfs;
 void help(ParsedCommand* n)
 {
     print("Commands:\n");
@@ -223,40 +224,41 @@ void clear(ParsedCommand* n) {
 }
 
 void list(ParsedCommand* n) {
-    //if (is_ramfs) {
-    ramfs_ls(n->argv[0], ramfs);
-    /*} else {
-        persistent_filesystem.ls(n->argv[0]);
-    }*/
+    if (is_ramfs) {
+        ramfs_ls(n->argv[0], ramfs);
+    } else {
+        pfs_ls(n->argv[0], pfs);
+    }
 }
 
-/*void format(ParsedCommand* n) {
-    persistent_filesystem.format();
+void format(ParsedCommand* n) {
+    pfs_format(pfs);
 }
 
 void mount(ParsedCommand* n) {
-    persistent_filesystem.mount();
+    if (!mounted) pfs_mount(pfs);
     is_ramfs = false;
+    mounted = true;
 }
 
 void umount(ParsedCommand* n) {
     is_ramfs = true;
-}*/
+}
 
 void makedir(ParsedCommand* n) {
-    //if (is_ramfs) {
-    ramfs_mkdir(n->argv[0], ramfs);
-    /*} else {
-        persistent_filesystem.mdir(n->argv[0], ReadWrite);
-    }*/
+    if (is_ramfs) {
+        ramfs_mkdir(n->argv[0], ramfs);
+    } else {
+        pfs_mdir(n->argv[0], ReadWrite, pfs);
+    }
 }
 
 void changedir(ParsedCommand* n) {
-    //if (is_ramfs) {
+    if (is_ramfs) {
         ramfs_cd(n->argv[0], ramfs);
-    /*} else {
-        persistent_filesystem.cd(n->argv[0]);
-    }*/
+    } else {
+        pfs_cd(n->argv[0], pfs);
+    }
 }
 
 void yourpath(ParsedCommand*) {
@@ -306,28 +308,27 @@ void find(ParsedCommand* n) {
     ramfs_find(n->argv[0], ramfs);
 }
 
-/*inline void getSectorData(ParsedCommand* n) {
+void getSectorData(ParsedCommand* n) {
     if (!is_ramfs) {
         bool ok;
-        persistent_filesystem.getSectorData(stringToUInt32(n->argv[0], &ok));
+        pfs_getSectorData(stringToUInt32(n->argv[0], &ok));
     } else {
         print("You're not in a persistent filesystem\n");
     }
 
     return;
 }
-*/
 
-/*
-inline void exists(ParsedCommand* n) {
-    print(persistent_filesystem.disk_exists() ? "The disk exists" : "The disk does not exist");
+
+
+void exist(ParsedCommand* n) {
+    print(pfs->disk->exists ? "The disk exists" : "The disk does not exist");
     print("\n");
 }
 
-inline void printDiskData(ParsedCommand* n) {
-    persistent_filesystem.printData();
+void printDiskData(ParsedCommand* n) {
+    pfs_printData(pfs);
 }
-*/
 
 
 const CMD commands[] = {
@@ -353,12 +354,12 @@ const CMD commands[] = {
     { find, "find", "Look for a file/folder. Args: find <file/folder>"},
     { get_millis, "millis", "Shows the time variable."},
     { get_seconds, "seconds", "Shows the time variable but in seconds."},
-    /*{ exists, "exists", "Says if the ATA device exists or not"},
+    { exist, "exists", "Says if the ATA device exists or not"},
     { format, "format", "Formats the device to get a PFS ready"},
     { mount, "mount", "Mount the ATA device" },
     { umount, "umount", "Go back to RamFS"},
     { printDiskData, "ddata", "Data about the disk"},
-    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"}*/
+    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"}
 };
 
 const size_t CMDS =

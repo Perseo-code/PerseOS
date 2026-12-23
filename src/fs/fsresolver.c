@@ -168,7 +168,7 @@ struct ParentResult resolveParent(const char* path, struct FSNode* root, struct 
 }
 
 
-/*struct PFSNode* resolvePFSPath(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk, bool *err) {
+struct PFSNode* resolvePFSPath(const char* path, struct PFSNode* root, struct PFSNode* current, struct ATA* disk, bool *err) {
     if (root == NULL || current == NULL) {
         RAISE(FSERR, ERR_NULLPTR, false, "Root or current are null pointers");
         return NULL;
@@ -283,4 +283,3 @@ struct PFSParentResult resolvePFSParent(const char* path, struct PFSNode* root, 
     res.err = true;
     return (struct PFSParentResult){};
 }
-*/

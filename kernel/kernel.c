@@ -22,12 +22,11 @@ void init() {
     asm volatile ("sti"); // Enable interruptions
     print("Interruptions enabled successfully.\n");
     ramfs_init(ramfs);
-    clean_screen();
-    //is_ramfs = true;
-    //ATA* disk = (ATA*)kmalloc(sizeof(ATA));
+    struct ATA* disk = kmalloc(sizeof(struct ATA));
 
-    //disk->init();
-    //persistent_filesystem.init(disk);
+    ata_init(disk);
+    pfs_init(disk, pfs);
+    clean_screen();
 }
 
 void kernel_main() {
