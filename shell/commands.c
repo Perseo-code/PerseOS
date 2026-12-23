@@ -262,11 +262,19 @@ void changedir(ParsedCommand* n) {
 }
 
 void yourpath(ParsedCommand*) {
-    ramfs_pwd(ramfs);
+    if (ramfs) {
+        ramfs_pwd(ramfs);
+    } else {
+        pfs_pwd(pfs);
+    }
 }
 
 void createFile(ParsedCommand* n) {
-    ramfs_create(n->argv[0], ramfs);
+    if (ramfs) {
+        ramfs_create(n->argv[0], ramfs);
+    } else {
+        pfs_create(n->argv[0], ReadWrite, pfs);
+    }
 }
 
 void type(ParsedCommand* n) {
@@ -274,17 +282,29 @@ void type(ParsedCommand* n) {
 }
 
 void write(ParsedCommand* n) {
-    bool _override = false;
-    if (streq(n->argv[2], "true")) _override = true;
-    ramfs_write(n->argv[0], n->argv[1], _override, ramfs);
+    if (ramfs) {
+        bool _override = false;
+        if (streq(n->argv[2], "true")) _override = true;
+        ramfs_write(n->argv[0], n->argv[1], _override, ramfs);
+    } else {
+
+    }
 }
 
 void read(ParsedCommand* n) {
-    ramfs_read(n->argv[0], ramfs);
+    if (ramfs) {
+        ramfs_read(n->argv[0], ramfs);
+    } else {
+
+    }
 }
 
 void size(ParsedCommand* n) {
-    ramfs_size(n->argv[0], ramfs);
+    if (ramfs) {
+        ramfs_size(n->argv[0], ramfs);
+    } else {
+
+    }
 }
 
 void remove(ParsedCommand* n) {
