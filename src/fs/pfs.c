@@ -42,21 +42,45 @@ struct PFSNode* createPFSNode(Types type, const char* name, bool extension, stru
     return result;
 }
 
+struct PFSExtension* createPFSExtension(Types type, struct PFSNode* parent, uint32_t lba, uint32_t start_at) {
+    if (parent == NULL) {
+        return NULL;
+    }
+    struct PFSExtension* result = kmalloc(sizeof(struct PFSExtension));
+    if (result == NULL) {
+        return NULL;
+    }
+
+    memset(result, 0, sizeof(struct PFSExtension));
+
+    result->node_type = EXTENSION;
+    result->parent = parent;
+    result->parent_sector = parent->sector;
+    result->start_at = start_at;
+    result->sibling_sector = 0;
+    result->sibling = NULL;
+    result->content = NULL;
+    result->content_size = 0;
+    return result;
+}
+
 uint8_t* encodePFSNode(struct PFSNode* node) {
     uint8_t* result = (uint8_t*)kmalloc(SECTOR_SIZE);
     if (result == NULL) return NULL;
     memset(result, 0, SECTOR_SIZE);
     size_t length = node->name_size;
     int i = 0;
-    for (; i < length && i < MAX_NAMESIZE; i++) {
-        result[i] = (uint8_t)node->name[i];
-    }
-    i = MAX_NAMESIZE;
-    result[i] = (node->type & 1) << 3;
+    result[i] = (node->node_type) << 4;
+    result[i] |= (node->type & 1) << 3;
     result[i] |= (node->mode & 1) << 2;
     result[i] |= (node->extension & 1) << 1;
     result[i] |= (node->has_children & 1);
-    i++;
+    i = 1;
+    for (; i < length && i < MAX_NAMESIZE + 1; i++) {
+        result[i] = (uint8_t)node->name[i];
+    }
+    i = MAX_NAMESIZE + 1;
+    
     WRITE_U32_LE(result, i, node->name_size);
     i += 4;
     WRITE_U32_LE(result, i, node->file_size);
@@ -71,17 +95,41 @@ uint8_t* encodePFSNode(struct PFSNode* node) {
     return result;
 }
 
+uint8_t* encodePFSExtension(struct PFSExtension* extension) {
+    uint8_t* result = (uint8_t*)kmalloc(SECTOR_SIZE);
+    if (result == NULL) return NULL;
+    memset(result, 0, SECTOR_SIZE);
+    int i = 0;
+    result[i] = (extension->node_type) << 4;
+    i++;
+    WRITE_U32_LE(result, i, extension->parent_sector);
+    i += 4;
+    WRITE_U32_LE(result, i, extension->sibling_sector);
+    i += 4;
+    WRITE_U32_LE(result, i, extension->sector);
+    i += 4;
+    WRITE_U32_LE(result, i, extension->content_size);
+    i += 4;
+    for (size_t j = 0; j < extension->content_size; j++) {
+        result[i] = (uint8_t)extension->content[j];
+        i++;
+    }
+    return result;
+}
+
 struct PFSNode* decodePFSNode(const uint8_t* metadata) {
-    struct PFSNode* result = (struct PFSNode*)kmalloc(sizeof(struct PFSNode));
+    struct PFSNode* result = kmalloc(sizeof(struct PFSNode));
     if (result == NULL) return NULL;
     memset(result, 0, sizeof(struct PFSNode));
-    int i = MAX_NAMESIZE;
-
+    int i = 0;
+    result->type = (PFSNodeType)((metadata[i] >> 4) & 1);
+    if (result->type == EXTENSION) return NULL;
     result->type = (Types)((metadata[i] >> 3) & 1);
     result->mode = (Mode)((metadata[i] >> 2) & 1);
     result->extension = (bool)((metadata[i] >> 1) & 1);
     result->has_children = (bool)(metadata[i] & 1);
     i++;
+    i += MAX_NAMESIZE;
     result->name_size = READ_U32_LE(metadata, i);
     i += 4;
     result->file_size = READ_U32_LE(metadata, i);
@@ -93,8 +141,9 @@ struct PFSNode* decodePFSNode(const uint8_t* metadata) {
     result->parent_sector = READ_U32_LE(metadata, i);
     i += 4;
     result->sibling_sector = READ_U32_LE(metadata, i);
-
-    i = 0;
+    i += 4;
+    result->extension_sector = READ_U32_LE(metadata, i);
+    i = 1;
 
     uint32_t max_chars = (result->name_size > 0) ? (result->name_size - 1): 0;
     if (max_chars >= MAX_NAMESIZE) {
@@ -102,7 +151,8 @@ struct PFSNode* decodePFSNode(const uint8_t* metadata) {
     }
 
     for (int j = 0; j < max_chars; j++) {
-        result->name[j] = metadata[j];
+        result->name[j] = metadata[i];
+        i++;
     }
 
     result->name[max_chars] = '\0';
@@ -111,8 +161,53 @@ struct PFSNode* decodePFSNode(const uint8_t* metadata) {
     result->nextSibling = NULL;
     result->children_loaded = false;
     result->extension_child = NULL;
+    result->extension_loaded = false;
     return result;
 }
+
+struct PFSExtension* decodePFSExtension(const uint8_t* metadata) {
+    struct PFSExtension* result = kmalloc(sizeof(struct PFSExtension));
+    if (result == NULL) return NULL;
+    memset(result, 0, sizeof(struct PFSExtension));
+    int i = MAX_NAMESIZE;
+    result->node_type = (PFSNodeType)((metadata[i] >> 4) & 1);
+    if (result->node_type == NORMAL) return NULL;
+    i++;
+    result->parent_sector = READ_U32_LE(metadata, i);
+    i += 4;
+    result->sibling_sector = READ_U32_LE(metadata, i);
+    i += 4;
+    result->sector = READ_U32_LE(metadata, i);
+    i += 4;
+    result->content_size = READ_U32_LE(metadata, i);
+    i += 4;
+    result->content = kmalloc(result->content_size);
+    for (int j = 0; j < result->content_size; j++) {
+        result->content[j] = metadata[j];
+    }
+    result->parent = NULL;
+    result->sibling = NULL;
+    return result;
+}
+
+struct PFSSector* decodePFSSector(const uint8_t* metadata) {
+    struct PFSSector* result = kmalloc(sizeof(struct PFSSector));
+    if (result == NULL) return NULL;
+    memset(result, 0, sizeof(struct PFSSector));
+    int i = 0;
+    result->nodetype = (PFSNodeType)((metadata[i] >> 4) & 1);
+    switch (result->nodetype) {
+        case NORMAL:
+            result->get.node = decodePFSNode(metadata);
+            break;
+        case EXTENSION:
+            result->get.ext = decodePFSExtension(metadata);
+            break;
+    }
+    return result;
+}
+
+
 
 struct PFSNode* findPFSNode(const char* name, struct PFSNode* dir, struct ATA* disk, bool recursive) {
     if (dir == NULL)
@@ -150,7 +245,7 @@ void loadPFSNode(struct PFSNode* parent, struct ATA* disk) {
     if (!parent->has_children) {return;} 
     if (parent->child_sector == 0) {return;}
     uint32_t lba = parent->child_sector;
-    uint8_t* raw = (uint8_t*)kmalloc(SECTOR_SIZE);
+    uint8_t* raw = kmalloc(SECTOR_SIZE);
     if (raw == NULL) return;
     read28(lba, raw);
     struct PFSNode* child = decodePFSNode(raw);
@@ -171,6 +266,36 @@ void loadPFSNode(struct PFSNode* parent, struct ATA* disk) {
         child = child->nextSibling;
     }
     parent->children_loaded = true;
+    kfree(raw);
+}
+
+void loadPFSExtension(struct PFSNode* parent, struct ATA* disk) { // TODO: add a limit for lazy-loading
+    if (parent == NULL) {return;}
+    if (!parent->extension) return;
+    if (parent->extension_sector == 0) return;
+    uint32_t lba = parent->extension_sector;
+    uint8_t* raw = kmalloc(SECTOR_SIZE);
+    if (raw == NULL) return;
+    read28(lba, raw);
+    struct PFSExtension* ext = decodePFSExtension(raw);
+    if (ext == NULL) {
+        parent->extension_loaded = false;
+        kfree(raw);
+        return;
+    }
+    parent->extension_child = ext;
+    ext->parent = parent;
+    while (ext->sibling_sector != 0) {
+        if (lba > 0x0FFFFFFF) break;
+        lba = ext->sibling_sector;
+        read28(lba, raw);
+        ext->sibling = decodePFSExtension(raw);
+        if (ext->sibling == NULL) break;
+        ext->sibling->parent = ext->parent;
+        ext = ext->sibling;
+    }
+
+    parent->extension_loaded = true;
     kfree(raw);
 }
 
@@ -196,6 +321,28 @@ void freePFSNode(struct PFSNode* node) {
         prev->nextSibling = node->nextSibling;
     
     kfree(node);
+}
+
+void freePFSExtension(struct PFSExtension* extension) {
+    if (extension->parent == NULL) {
+        return;
+    }
+    
+    struct PFSNode* parent = extension->parent;
+    if (parent->child == extension) {
+        parent->child = extension->sibling;
+        kfree(extension);
+        return;
+    }
+    struct PFSExtension* prev = parent->extension_child;
+    while (prev && prev->sibling != extension) {
+        prev = prev->sibling;
+    }
+
+    if (prev)
+        prev->sibling = extension->sibling;
+    
+    kfree(extension);
 }
 
 bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk) {
@@ -300,9 +447,7 @@ void pfs_init(struct ATA* disk, struct PFS* pfs) {
     pfs->current = NULL;
 }
 
-void pfs_format(struct PFS* pfs) {print("LBA: ");
-    print(intToString(pfs->lba));
-    print("\n");
+void pfs_format(struct PFS* pfs) {
     print("Starting format.\n");
     print("Creating Superblock...");
     pfs->superblock = createSuperBlock(2, getTotalSectors());
@@ -417,7 +562,7 @@ void pfs_create(const char* path, Mode mode, struct PFS* pfs) {
     updateSuperblock(pfs);
 }
 
-struct PFSNode* pfs_open(const char* path, Mode m, struct PFS* pfs) {
+void pfs_read(const char* path, Mode m, struct PFS* pfs) {
     bool err = false;
     struct PFSNode* node = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
     if (err) {
@@ -429,7 +574,7 @@ struct PFSNode* pfs_open(const char* path, Mode m, struct PFS* pfs) {
         return NULL;
     }
 
-    node->mode = m;
+    print(node->extension_child->content);
     return node;
 }
 

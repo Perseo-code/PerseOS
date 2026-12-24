@@ -36,7 +36,7 @@ void pfs_init(struct ATA* disk, struct PFS* pfs);
 void pfs_format(struct PFS* pfs);
 void pfs_mount(struct PFS* pfs);
 void pfs_create(const char* path, Mode mode, struct PFS* pfs);
-struct PFSNode* pfs_open(const char* path, Mode mode, struct PFS* pfs);
+void pfs_read(const char* path, Mode mode, struct PFS* pfs);
 void pfs_mdir(const char* path, Mode mode, struct PFS* pfs);
 void pfs_ls(const char* path, struct PFS* pfs);
 void pfs_cd(const char* path, struct PFS* pfs);

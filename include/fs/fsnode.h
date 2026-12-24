@@ -5,6 +5,12 @@
 
 #define NAMESIZE 32
 #define MAX_FILE_SIZE 4096 // 4 KiB
+
+typedef enum PFSNodeType : bool {
+    NORMAL,
+    EXTENSION
+} PFSNodeType;
+
 typedef enum Types : bool {
     File,
     Folder
@@ -44,8 +50,10 @@ struct PFSNode {
     uint32_t name_size;
     uint32_t file_size;
     uint32_t sector;
+    PFSNodeType node_type;
     Types type;
     bool extension;
+    bool extension_loaded;
     bool children_loaded;
     bool has_children;
     struct PFSNode* parent;
@@ -53,17 +61,30 @@ struct PFSNode {
     struct PFSExtension* extension_child;
     struct PFSNode* nextSibling;
     Mode mode;
+    uint32_t extension_sector;
     uint32_t parent_sector;
     uint32_t child_sector;
     uint32_t sibling_sector;
 };
 
 struct PFSExtension { 
+    PFSNodeType node_type;
     struct PFSNode* parent;
     uint32_t parent_sector;
     uint32_t sibling_sector;
+    uint32_t sector;
+    uint32_t start_at;
     struct PFSExtension* sibling;
+    size_t content_size;
     char* content;
+};
+
+struct PFSSector {
+    PFSNodeType nodetype;
+    union {
+        struct PFSNode* node;
+        struct PFSExtension* ext;
+    } get;
 };
 
 struct FSNode *createNode(const char *n, Types t, struct FSNode *p, uint32_t s, char *d, struct FSNode *f, struct FSNode *ns);
