@@ -76,8 +76,10 @@ uint8_t* encodePFSNode(struct PFSNode* node) {
     result[i] |= (node->extension & 1) << 1;
     result[i] |= (node->has_children & 1);
     i = 1;
-    for (; i < length && i < MAX_NAMESIZE + 1; i++) {
-        result[i] = (uint8_t)node->name[i];
+    int j = 0;
+    for (; j < length && i < MAX_NAMESIZE + 1; i++) {
+        result[i] = (uint8_t)node->name[j];
+        j++;
     }
     i = MAX_NAMESIZE + 1;
     
@@ -329,8 +331,8 @@ void freePFSExtension(struct PFSExtension* extension) {
     }
     
     struct PFSNode* parent = extension->parent;
-    if (parent->child == extension) {
-        parent->child = extension->sibling;
+    if (parent->extension_child == extension) {
+        parent->extension_child = extension->sibling;
         kfree(extension);
         return;
     }
@@ -567,15 +569,15 @@ void pfs_read(const char* path, Mode m, struct PFS* pfs) {
     struct PFSNode* node = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
     if (err) {
         RAISE(FSERR, ERR_RESOLVE, false, "Could not resolve path!");
-        return NULL;
+        return;
     }
     if (node == NULL) {
         RAISE(FSERR, ERR_COULD_NOT_OPEN, false, "Couldn't open file");
-        return NULL;
+        return;
     }
 
     print(node->extension_child->content);
-    return node;
+    return;
 }
 
 void pfs_mdir(const char* path, Mode mode, struct PFS* pfs) {

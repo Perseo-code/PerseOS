@@ -21,6 +21,7 @@ void init() {
     print("Heap initialized successfully\n");
     asm volatile ("sti"); // Enable interruptions
     print("Interruptions enabled successfully.\n");
+    ramfs = kmalloc(sizeof(struct RamFS));
     ramfs_init(ramfs);
     struct ATA* disk = kmalloc(sizeof(struct ATA));
 

@@ -5,82 +5,112 @@
 
 struct RamFS* ramfs;
 
-void tokenize(ParsedCommand* pcmd) {
+
+void tokenize(ParsedCommand* pcmd)
+{
     pcmd->argc = 0;
+
     int i = 0;
     bool inQuotes = false;
-    while (pcmd->args[i] != '\0') {
-        while (pcmd->args[i] == ' ') i++;
-        if (pcmd->args[i] == '\0') return;
+
+    while (pcmd->args[i] != '\0')
+    {
+        while (pcmd->args[i] == ' ')
+            i++;
+
+        if (pcmd->args[i] == '\0')
+            return;
+
+        if (pcmd->argc >= MAX_ARGS)
+        {
+            RAISE(SHELLERR, ERR_TOO_MANY_ARGS, true, NULL);
+            return;
+        }
 
         int j = 0;
-        while ((pcmd->args[i] != '\0'))
+
+        while (pcmd->args[i] != '\0')
         {
-            if (pcmd->args[i] == '"') {
+            if (pcmd->args[i] == '"')
+            {
                 inQuotes = !inQuotes;
                 i++;
+                continue;
+            }
 
-                if (inQuotes) {
-                    continue;
-                }
-                else {
-                    break;
-                }
-            }
-            if (pcmd->args[i] == ' ' && !inQuotes) {
+            if (pcmd->args[i] == ' ' && !inQuotes)
                 break;
+
+            if (j < MAX_ARG_LENGTH - 1)
+            {
+                pcmd->argv[pcmd->argc][j++] = pcmd->args[i];
             }
-            if (j >= MAX_ARG_LENGTH - 1) {
-                while (pcmd->args[i] != '\0') {
-                    if (pcmd->args[i] == ' ' && !inQuotes) {
-                        break;
-                    }
-                    else if (pcmd->args[i] == '"' && inQuotes) {
-                        inQuotes = false;
-                        i++;
-                        break;
-                    }
-                    i++;
-                }
-            } else {
-                pcmd->argv[pcmd->argc][j++] = pcmd->args[i++];
-            }
+
+            i++;
         }
-        
-        if (inQuotes) {
+
+        if (inQuotes)
+        {
             RAISE(SHELLERR, ERR_MISSING_QUOTE, true, NULL);
-            inQuotes = false;
+            return;
         }
+
         pcmd->argv[pcmd->argc][j] = '\0';
         pcmd->argc++;
+
+        if (pcmd->args[i] == ' ')
+            i++;
     }
 }
 
-ParsedCommand cmd_cutter(const char* command){
+
+
+ParsedCommand cmd_cutter(const char* command)
+{
     ParsedCommand result = {0};
 
     uint32_t i = 0;
 
-    // Copy command name
+    // Copy command name.
     while (command[i] && command[i] != ' ')
     {
+        if (i >= sizeof(result.cmd) - 1)
+        {
+            RAISE(SHELLERR, ERR_COMMAND_TOO_LONG, true, NULL);
+            return result;
+        }
+
         result.cmd[i] = command[i];
         i++;
     }
+
     result.cmd[i] = '\0';
 
-    // Skip spaces
+    // Skip spaces.
     while (command[i] == ' ')
         i++;
 
-    // Copy arguments
+    // Copy arguments.
     uint32_t j = 0;
+
     while (command[i])
+    {
+        if (j >= sizeof(result.args) - 1)
+        {
+            RAISE(SHELLERR, ERR_COMMAND_TOO_LONG, true, NULL);
+            return result;
+        }
+
         result.args[j++] = command[i++];
+    }
+
     result.args[j] = '\0';
+
     tokenize(&result);
+
     return result;
 }
+
 
 bool is_ramfs = true;
 bool mounted = false;

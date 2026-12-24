@@ -76,9 +76,8 @@ void ramfs_mkdir(const char *n, struct RamFS* ramfs)
                                                                                             
 void ramfs_ls(const char *n, struct RamFS* ramfs)
 {
-    // print("this = ");
-    // print(hexToString((uint32_t)this));
     struct FSNode* dir = resolvePath(n, ramfs->root, ramfs->current);
+    if (dir == NULL) return;
     if (dir->firstChild == NULL)
     {
         print("(empty)\n");

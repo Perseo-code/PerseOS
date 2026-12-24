@@ -31,7 +31,9 @@ const char* FSMsg[FS_END] = {
 const char* ShellMsg[SHELL_END] = {
     "Unknown Command",
     "Invalid Syntax",
-    "Missing Quote"
+    "Missing Quote",
+    "Too many arguments",
+    "Command is too long"
 };
 
 const char* DeviceMsg[DEVICE_END] = {
