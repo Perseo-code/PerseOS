@@ -94,6 +94,8 @@ uint8_t* encodePFSNode(struct PFSNode* node) {
     WRITE_U32_LE(result, i, node->parent_sector);
     i += 4;
     WRITE_U32_LE(result, i, node->sibling_sector);
+    i += 4;
+    WRITE_U32_LE(result, i, node->extension_sector);
     return result;
 }
 
@@ -171,7 +173,7 @@ struct PFSExtension* decodePFSExtension(const uint8_t* metadata) {
     struct PFSExtension* result = kmalloc(sizeof(struct PFSExtension));
     if (result == NULL) return NULL;
     memset(result, 0, sizeof(struct PFSExtension));
-    int i = MAX_NAMESIZE;
+    int i = 0;
     result->node_type = (PFSNodeType)((metadata[i] >> 4) & 1);
     if (result->node_type == NORMAL) return NULL;
     i++;
@@ -377,6 +379,7 @@ bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* d
         if (last->sector == 0) return false;
         last = last->nextSibling;
         if (previous >= INFINITE_LOOP_PROTECTION) return false;
+        previous++;
     }
 
     if (last == child || last->sector == child->sector) {
@@ -402,6 +405,20 @@ void writePFSNode(struct PFSNode* node, uint32_t sector, struct ATA* disk) {
 
     write28(sector, raw);
     kfree(raw);
+}
+
+
+struct PFSSuperblock* createSuperBlock(uint32_t root_lba, uint32_t total_sectors) {
+    struct PFSSuperblock* superblock = (struct PFSSuperblock*)kmalloc(sizeof(struct PFSSuperblock));
+    if (root_lba == 1) {
+        root_lba = 2;
+    }
+    superblock->magic = PFS_MAGIC;
+    superblock->version = CURRENT_PFS_VERSION;
+    superblock->root_lba = root_lba;
+    superblock->total_sectors = total_sectors;
+    superblock->total_written_sectors = root_lba + 1;
+    return superblock;
 }
 
 uint8_t* encodeSuperblock(struct PFSSuperblock* block) {
@@ -439,6 +456,7 @@ void updateSuperblock(struct PFS* pfs) {
     pfs->superblock->total_written_sectors = pfs->lba;
     uint8_t* buffer = encodeSuperblock(pfs->superblock);
     write28(1, buffer);
+    kfree(buffer);
 }
 
 void pfs_init(struct ATA* disk, struct PFS* pfs) {
@@ -452,21 +470,17 @@ void pfs_init(struct ATA* disk, struct PFS* pfs) {
 void pfs_format(struct PFS* pfs) {
     print("Starting format.\n");
     print("Creating Superblock...");
-    pfs->superblock = createSuperBlock(2, getTotalSectors());
+    pfs->superblock = createSuperBlock(2, getTotalSectors(pfs->disk));
     print(" Done\n");
     print("Creating root...");
     pfs->lba = 2;
     pfs->root = createPFSNode(Folder, "/", false, NULL, ReadWrite, pfs->lba, pfs->disk);
     print(" Done\n");
-    print("Encoding superblock...");
-    uint8_t* buffer = encodeSuperblock(pfs->superblock);
-    print(" Done\n");
-    print("Writing superblock to disk...");
-    write28(1, buffer);
-    print(" Done\n");
     print("Writing root folder to disk...");
     writePFSNode(pfs->root, pfs->lba, pfs->disk);
+    pfs->lba++;
     print(" Done\n");
+    updateSuperblock(pfs);
     kfree(pfs->superblock);
     kfree(pfs->root);
     pfs->superblock = NULL;
@@ -531,42 +545,67 @@ void pfs_printData(struct PFS* pfs) {
     print("\n");
 }
 
-void pfs_create(const char* path, Mode mode, struct PFS* pfs) {
-    struct PFSParentResult result = resolvePFSParent(path, pfs->root, pfs->current, pfs->disk);
-    if (result.err == true) {
-        RAISE(FSERR, ERR_RESOLVE, false, "Could not resolve the path to the parent");
+
+void pfs_create(const char* path, Mode mode, struct PFS* pfs)
+{
+    if (path == NULL || pfs == NULL || pfs->root == NULL ||
+        pfs->current == NULL || pfs->disk == NULL)
+    {
+        RAISE(GENERICERR, ERR_INVALID_ARGS, false, "Invalid arguments");
         return;
     }
-    if (result.parent == NULL) {
-        RAISE(MEMERR, ERR_NULLPTR, false, "The path does not exist");
+
+    struct PFSParentResult result = resolvePFSParent(
+        path, pfs->root, pfs->current, pfs->disk
+    );
+
+    if (result.err || result.parent == NULL)
+    {
+        RAISE(FSERR, ERR_RESOLVE, false,
+              "Could not resolve the path to the parent");
         return;
     }
 
-    struct PFSNode* newFile = createPFSNode(File, result.name, false, NULL, mode, pfs->lba, pfs->disk);
-    if (result.parent->child == NULL)
+    // Check for duplicates before allocating anything.
+    if (findPFSNode(result.name, result.parent, pfs->disk, false) != NULL)
     {
-        result.parent->child = newFile;
-    }
-    else
-    {
-        if (findPFSNode(result.name, result.parent, pfs->disk, false))
-        {
-            RAISE(FSERR, ERR_ALREADY_EXISTS, false, "");
-            return;
-        }
-
-        appendPFSChild(result.parent, newFile, pfs->disk);
+        RAISE(FSERR, ERR_ALREADY_EXISTS, false, "Already exists");
+        return;
     }
 
-    writePFSNode(result.parent, result.parent->sector, pfs->disk);
-    writePFSNode(newFile, pfs->lba, pfs->disk);
+    if (pfs->lba >= pfs->superblock->total_sectors)
+    {
+        RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false,
+              "No disk space available");
+        return;
+    }
+
+    struct PFSNode* newFile = createPFSNode(
+        File, result.name, false, NULL, mode, pfs->lba, pfs->disk
+    );
+
+    if (newFile == NULL)
+    {
+        RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "Out of memory");
+        return;
+    }
+
+    if (!appendPFSChild(result.parent, newFile, pfs->disk))
+    {   
+        kfree(newFile);
+        RAISE(FSERR, ERR_RESOLVE, false,
+              "Failed to append child to parent");
+        return;
+    }
     pfs->lba++;
     updateSuperblock(pfs);
 }
 
+
 void pfs_read(const char* path, Mode m, struct PFS* pfs) {
     bool err = false;
     struct PFSNode* node = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
+    loadPFSExtension(node, pfs->disk);
     if (err) {
         RAISE(FSERR, ERR_RESOLVE, false, "Could not resolve path!");
         return;
@@ -575,10 +614,257 @@ void pfs_read(const char* path, Mode m, struct PFS* pfs) {
         RAISE(FSERR, ERR_COULD_NOT_OPEN, false, "Couldn't open file");
         return;
     }
-
-    print(node->extension_child->content);
-    return;
+    struct PFSExtension* last = node->extension_child;
+    while (last->sibling) {
+        print(last->content);
+        last = last->sibling;
+    }
 }
+
+
+void pfs_write(const char* path, const char* content, bool overwrite, struct PFS* pfs)
+{
+    if (path == NULL || content == NULL || pfs == NULL ||
+        pfs->root == NULL || pfs->current == NULL)
+    {
+        RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+        return;
+    }
+
+    bool err = false;
+    struct PFSNode* file = resolvePFSPath(
+        path, pfs->root, pfs->current, pfs->disk, &err
+    );
+
+    if (err || file == NULL)
+    {
+        RAISE(FSERR, ERR_RESOLVE, false, "Could not resolve file");
+        return;
+    }
+
+    if (file->type != File)
+    {
+        RAISE(FSERR, ERR_INVALID_ARGS, false, "Cannot write to a directory");
+        return;
+    }
+
+    size_t content_len = strlen(content);
+
+    if (content_len == 0 && !overwrite)
+        return;
+
+    // Load the existing extension chain.
+    if (file->extension)
+    {
+        loadPFSExtension(file, pfs->disk);
+
+        if (!file->extension_loaded)
+        {
+            RAISE(FSERR, ERR_COULD_NOT_OPEN, false,
+                  "Could not load file extensions");
+            return;
+        }
+    }
+
+    struct PFSExtension* old_last = NULL;
+
+    if (!overwrite && file->extension_child != NULL)
+    {
+        old_last = file->extension_child;
+
+        while (old_last->sibling != NULL)
+            old_last = old_last->sibling;
+    }
+
+    uint32_t old_size = overwrite ? 0 : file->file_size;
+
+    if (content_len > sizeof(uint32_t) - old_size)
+    {
+        RAISE(GENERICERR, ERR_INVALID_ARGS, false, "File too large");
+        return;
+    }
+
+    uint32_t new_size = old_size + (uint32_t)content_len;
+
+    uint32_t extension_count =
+        (uint32_t)(content_len / 491) +
+        (content_len % 491 != 0);
+
+    if (extension_count == 0)
+    {
+        // Overwriting with an empty file.
+        struct PFSExtension* ext = file->extension_child;
+
+        while (ext != NULL)
+        {
+            struct PFSExtension* next = ext->sibling;
+
+            if (ext->content != NULL)
+                kfree(ext->content);
+
+            kfree(ext);
+            ext = next;
+        }
+
+        file->extension_child = NULL;
+        file->extension_sector = 0;
+        file->extension = false;
+        file->extension_loaded = true;
+        file->file_size = 0;
+
+        writePFSNode(file, file->sector, pfs->disk);
+        return;
+    }
+
+    // Check available disk space.
+    if (pfs->lba > pfs->superblock->total_sectors ||
+        extension_count > pfs->superblock->total_sectors - pfs->lba)
+    {
+        RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false,
+              "Not enough disk space");
+        return;
+    }
+
+    // Build the new extension chain in RAM first.
+    struct PFSExtension* first = NULL;
+    struct PFSExtension* last = NULL;
+
+    uint32_t original_lba = pfs->lba;
+    uint32_t offset = 0;
+
+    for (uint32_t i = 0; i < extension_count; i++)
+    {
+        uint32_t chunk_size = content_len - offset;
+
+        if (chunk_size > 491)
+            chunk_size = 491;
+
+        struct PFSExtension* ext = createPFSExtension(
+            EXTENSION, file, pfs->lba, old_size + offset
+        );
+
+        if (ext == NULL)
+            goto allocation_failed;
+
+        ext->sector = pfs->lba;
+        ext->content = kmalloc(chunk_size + 1);
+
+        if (ext->content == NULL)
+        {
+            kfree(ext);
+            goto allocation_failed;
+        }
+
+        memcpy(ext->content, content + offset, chunk_size);
+        ext->content[chunk_size] = '\0';
+        ext->content_size = chunk_size;
+
+        if (last != NULL)
+        {
+            last->sibling = ext;
+            last->sibling_sector = ext->sector;
+        }
+        else
+        {
+            first = ext;
+        }
+
+        last = ext;
+
+        pfs->lba++;
+        offset += chunk_size;
+    }
+
+    // Write the new extensions to disk.
+    struct PFSExtension* ext = first;
+
+    while (ext != NULL)
+    {
+        uint8_t* raw = encodePFSExtension(ext);
+
+        if (raw == NULL)
+        {
+            // Disk writes have not been completed atomically.
+            RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
+            goto allocation_failed;
+        }
+
+        write28(ext->sector, raw);
+        kfree(raw);
+
+        ext = ext->sibling;
+    }
+
+    // Connect the new chain to the existing chain when appending.
+    if (!overwrite && old_last != NULL)
+    {
+        old_last->sibling = first;
+        old_last->sibling_sector = first->sector;
+
+        uint8_t* raw = encodePFSExtension(old_last);
+
+        if (raw == NULL)
+        {
+            RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
+            goto allocation_failed;
+        }
+
+        write28(old_last->sector, raw);
+        kfree(raw);
+    }
+
+    if (overwrite)
+    {
+        // Release the old chain from RAM.
+        struct PFSExtension* old = file->extension_child;
+
+        while (old != NULL)
+        {
+            struct PFSExtension* next = old->sibling;
+
+            if (old->content != NULL)
+                kfree(old->content);
+
+            kfree(old);
+            old = next;
+        }
+
+        file->extension_child = first;
+        file->extension_sector = first->sector;
+    }
+    else if (old_last == NULL)
+    {
+        file->extension_child = first;
+        file->extension_sector = first->sector;
+    }
+
+    file->extension = true;
+    file->extension_loaded = true;
+    file->file_size = new_size;
+
+    writePFSNode(file, file->sector, pfs->disk);
+    updateSuperblock(pfs);
+
+    return;
+
+allocation_failed:
+    // Release the newly allocated RAM chain.
+    ext = first;
+
+    while (ext != NULL)
+    {
+        struct PFSExtension* next = ext->sibling;
+
+        if (ext->content != NULL)
+            kfree(ext->content);
+
+        kfree(ext);
+        ext = next;
+    }
+
+    pfs->lba = original_lba;
+}
+
 
 void pfs_mdir(const char* path, Mode mode, struct PFS* pfs) {
     struct PFSParentResult node = resolvePFSParent(path, pfs->root, pfs->current, pfs->disk);
@@ -612,7 +898,7 @@ void pfs_mdir(const char* path, Mode mode, struct PFS* pfs) {
 void pfs_ls(const char* path, struct PFS* pfs) {
     bool err = false;
     struct PFSNode* result = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err); 
-
+    //print(hexToString((uint32_t)result));
     if (err == true) {
         RAISE(FSERR, ERR_RESOLVE, false, "Resolve failed!");
         return;
@@ -621,6 +907,9 @@ void pfs_ls(const char* path, struct PFS* pfs) {
         RAISE(MEMERR, ERR_NULLPTR, false, "Couldn't find any struct PFSNodes in memory!!");
         return;
     }
+
+    loadPFSNode(result, pfs->disk);
+
     if (result->type == File) {
         print(result->name);
         return;
@@ -631,7 +920,6 @@ void pfs_ls(const char* path, struct PFS* pfs) {
         return;
     }
 
-    loadPFSNode(result, pfs->disk);
     struct PFSNode* last = result->child;
     while (last) {
         print(last->name);

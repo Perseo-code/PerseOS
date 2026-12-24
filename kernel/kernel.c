@@ -24,7 +24,7 @@ void init() {
     ramfs = kmalloc(sizeof(struct RamFS));
     ramfs_init(ramfs);
     struct ATA* disk = kmalloc(sizeof(struct ATA));
-
+    pfs = kmalloc(sizeof(struct PFS));
     ata_init(disk);
     pfs_init(disk, pfs);
     clean_screen();

@@ -96,4 +96,5 @@ void raise(Error* err) {
                 break;
         }
     }
+    println(msg);
 }

@@ -292,7 +292,7 @@ void changedir(ParsedCommand* n) {
 }
 
 void yourpath(ParsedCommand*) {
-    if (ramfs) {
+    if (is_ramfs) {
         ramfs_pwd(ramfs);
     } else {
         pfs_pwd(pfs);
@@ -300,7 +300,7 @@ void yourpath(ParsedCommand*) {
 }
 
 void createFile(ParsedCommand* n) {
-    if (ramfs) {
+    if (is_ramfs) {
         ramfs_create(n->argv[0], ramfs);
     } else {
         pfs_create(n->argv[0], ReadWrite, pfs);
@@ -325,7 +325,7 @@ void read(ParsedCommand* n) {
     if (ramfs) {
         ramfs_read(n->argv[0], ramfs);
     } else {
-
+        pfs_read(n->argv[0], ReadOnly, pfs);
     }
 }
 

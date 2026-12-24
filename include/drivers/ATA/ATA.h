@@ -46,6 +46,6 @@ struct ATA {
 
 bool ata_init();
 bool exists();
-uint32_t getTotalSectors();
+uint32_t getTotalSectors(struct ATA* disk);
 void read28(uint32_t lba, uint8_t* buffer);
 void write28(uint32_t lba, const uint8_t* buffer);
