@@ -98,3 +98,4 @@ struct PFSNode* decodePFSNode(const uint8_t* metadata);
 struct PFSNode* findPFSNode(const char* n, struct PFSNode* dir, struct ATA* disk, bool recursive);
 void loadPFSNode(struct PFSNode* parent, struct ATA* disk); 
 bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk);
+void writePFSNode(struct PFSNode* node, uint32_t sector, struct ATA* disk);

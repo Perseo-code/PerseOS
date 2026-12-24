@@ -312,17 +312,17 @@ void type(ParsedCommand* n) {
 }
 
 void write(ParsedCommand* n) {
-    if (ramfs) {
-        bool _override = false;
-        if (streq(n->argv[2], "true")) _override = true;
+    bool _override = false;
+    if (streq(n->argv[2], "true")) _override = true;
+    if (is_ramfs) {
         ramfs_write(n->argv[0], n->argv[1], _override, ramfs);
     } else {
-
+        pfs_write(n->argv[0], n->argv[1], _override, pfs);
     }
 }
 
 void read(ParsedCommand* n) {
-    if (ramfs) {
+    if (is_ramfs) {
         ramfs_read(n->argv[0], ramfs);
     } else {
         pfs_read(n->argv[0], ReadOnly, pfs);
@@ -330,7 +330,7 @@ void read(ParsedCommand* n) {
 }
 
 void size(ParsedCommand* n) {
-    if (ramfs) {
+    if (is_ramfs) {
         ramfs_size(n->argv[0], ramfs);
     } else {
 
@@ -339,11 +339,19 @@ void size(ParsedCommand* n) {
 
 void remove(ParsedCommand* n) {
     bool recursive = streq(n->argv[1], "r");
-    ramfs_rm(n->argv[0], recursive, ramfs);
+    if (is_ramfs) {
+        ramfs_rm(n->argv[0], recursive, ramfs);
+    } else {
+        pfs_rm(n->argv[0], pfs, recursive);
+    }
 }
 
 void removeDir(ParsedCommand* n) {
-    ramfs_rmdir(n->argv[0], ramfs);
+    if (is_ramfs) {
+        ramfs_rmdir(n->argv[0], ramfs);
+    } else {
+        pfs_rmdir(n->argv[0], pfs);
+    }
 }
 
 void move(ParsedCommand* n) {

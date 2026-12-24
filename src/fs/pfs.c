@@ -4,6 +4,7 @@
 #include <drivers/vga/vga.h>
 #include <array.h>
 #define INFINITE_LOOP_PROTECTION 10000000
+#define UINT32_MAX 0xFFFFFFFF
 #define WRITE_U32_LE(buf, idx, val) do { \
     (buf)[(idx) + 0] = (uint8_t)((uint32_t)(val) & 0xFF); \
     (buf)[(idx) + 1] = (uint8_t)(((uint32_t)(val) >> 8) & 0xFF); \
@@ -185,10 +186,11 @@ struct PFSExtension* decodePFSExtension(const uint8_t* metadata) {
     i += 4;
     result->content_size = READ_U32_LE(metadata, i);
     i += 4;
-    result->content = kmalloc(result->content_size);
+    result->content = kmalloc(result->content_size + 1);
     for (int j = 0; j < result->content_size; j++) {
-        result->content[j] = metadata[j];
+        result->content[j] = metadata[j + i];
     }
+    result->content[result->content_size] = '\0';
     result->parent = NULL;
     result->sibling = NULL;
     return result;
@@ -273,6 +275,51 @@ void loadPFSNode(struct PFSNode* parent, struct ATA* disk) {
     kfree(raw);
 }
 
+
+void pfsDestroyExtensions(struct PFSNode* node, bool remove_from_disk, struct PFS* pfs)
+{
+    if (node == NULL)
+        return;
+
+    struct PFSExtension* ext = node->extension_child;
+
+    while (ext != NULL)
+    {
+        struct PFSExtension* next = ext->sibling;
+
+        // Recursively destroy the rest of the chain.
+        ext->sibling = NULL;
+
+        if (ext->content != NULL)
+            kfree(ext->content);
+
+        if (remove_from_disk && pfs != NULL && pfs->disk != NULL)
+        {
+            uint8_t* empty_sector = kmalloc(SECTOR_SIZE);
+
+            if (empty_sector != NULL)
+            {
+                memset(empty_sector, 0, SECTOR_SIZE);
+                write28(ext->sector, empty_sector);
+                kfree(empty_sector);
+            }
+        }
+
+        kfree(ext);
+        ext = next;
+    }
+
+    node->extension_child = NULL;
+    node->extension_sector = 0;
+    node->extension = false;
+    node->extension_loaded = true;
+    node->file_size = 0;
+
+    if (remove_from_disk && pfs != NULL)
+        writePFSNode(node, node->sector, pfs->disk);
+}
+
+
 void loadPFSExtension(struct PFSNode* parent, struct ATA* disk) { // TODO: add a limit for lazy-loading
     if (parent == NULL) {return;}
     if (!parent->extension) return;
@@ -303,12 +350,12 @@ void loadPFSExtension(struct PFSNode* parent, struct ATA* disk) { // TODO: add a
     kfree(raw);
 }
 
-void freePFSNode(struct PFSNode* node) {
+void freePFSNode(struct PFSNode* node, struct PFS* pfs) {
     if (node->parent == NULL) {
         return;
     }
     if (node->extension == true) {
-        kfree(node->extension_child);
+        pfsDestroyExtensions(node, false, pfs);
     }
     struct PFSNode* parent = node->parent;
     if (parent->child == node) {
@@ -324,6 +371,139 @@ void freePFSNode(struct PFSNode* node) {
     if (prev)
         prev->nextSibling = node->nextSibling;
     
+    kfree(node);
+}
+
+
+void removePFSNode(struct PFSNode* node, struct PFS* pfs) {
+    if (node == NULL || pfs == NULL || pfs->disk == NULL)
+        return;
+
+    if (node->parent == NULL)
+        return; // Cannot remove root.
+
+    struct PFSNode* parent = node->parent;
+
+    loadPFSNode(parent, pfs->disk);
+
+    // Recursively destroy directory contents.
+    if (node->type == Folder) {
+        loadPFSNode(node, pfs->disk);
+
+        while (node->child != NULL) {
+            removePFSNode(node->child, pfs);
+
+            // Stop if deletion failed.
+            if (node->child != NULL &&
+                node->child->parent == node) {
+                return;
+            }
+        }
+    }
+
+    // Destroy file extensions.
+    if (node->extension) {
+        if (!node->extension_loaded)
+            loadPFSExtension(node, pfs->disk);
+
+        if (!node->extension_loaded) {
+            RAISE(FSERR, ERR_COULD_NOT_OPEN, false,
+                  "Could not load extensions");
+            return;
+        }
+
+        pfsDestroyExtensions(node, true, pfs);
+    }
+
+    struct PFSNode* prev = NULL;
+
+    if (parent->child == node) {
+        parent->child = node->nextSibling;
+        parent->child_sector = node->sibling_sector;
+
+        if (parent->child == NULL)
+            parent->has_children = false;
+
+        writePFSNode(parent, parent->sector, pfs->disk);
+    }
+    else {
+        prev = parent->child;
+
+        while (prev != NULL && prev->nextSibling != node)
+            prev = prev->nextSibling;
+
+        if (prev == NULL)
+            return;
+
+        prev->nextSibling = node->nextSibling;
+        prev->sibling_sector = node->sibling_sector;
+
+        writePFSNode(prev, prev->sector, pfs->disk);
+    }
+
+    // Clear the deleted node's sector.
+    uint8_t* empty = kmalloc(SECTOR_SIZE);
+
+    if (empty != NULL) {
+        memset(empty, 0, SECTOR_SIZE);
+        write28(node->sector, empty);
+        kfree(empty);
+    }
+
+    kfree(node);
+}
+
+void removePFSNodeRecursively(struct PFSNode* node, struct PFS* pfs) {
+    if (!node || !pfs || !pfs->disk || !node->parent)
+        return;
+
+    // Load and recursively remove children
+    if (node->type == Folder) {
+        loadPFSNode(node, pfs->disk);
+
+        while (node->child) {
+            removePFSNode(node->child, pfs);
+        }
+    }
+
+    // Remove extensions
+    if (node->extension) {
+        if (!node->extension_loaded)
+            loadPFSExtension(node, pfs->disk);
+
+        pfsDestroyExtensions(node, true, pfs);
+    }
+
+    struct PFSNode* parent = node->parent;
+
+    // Unlink from parent's child list
+    if (parent->child == node) {
+        parent->child = node->nextSibling;
+        parent->child_sector = node->sibling_sector;
+
+        if (!parent->child) {
+            parent->has_children = false;
+            parent->child_sector = 0;
+        }
+
+        writePFSNode(parent, parent->sector, pfs->disk);
+    } else {
+        struct PFSNode* prev = parent->child;
+
+        while (prev && prev->nextSibling != node)
+            prev = prev->nextSibling;
+
+        if (prev) {
+            prev->nextSibling = node->nextSibling;
+            prev->sibling_sector = node->sibling_sector;
+            writePFSNode(prev, prev->sector, pfs->disk);
+        }
+    }
+
+    // Clear the node's disk sector
+    uint8_t empty[SECTOR_SIZE] = {0};
+    write28(node->sector, empty);
+
     kfree(node);
 }
 
@@ -602,32 +782,61 @@ void pfs_create(const char* path, Mode mode, struct PFS* pfs)
 }
 
 
+
 void pfs_read(const char* path, Mode m, struct PFS* pfs) {
     bool err = false;
-    struct PFSNode* node = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
-    loadPFSExtension(node, pfs->disk);
+
+    if (!pfs || !pfs->root || !pfs->disk) {
+        RAISE(FSERR, ERR_COULD_NOT_OPEN, false, "Invalid PFS");
+        return;
+    }
+
+    struct PFSNode* node = resolvePFSPath(
+        path, pfs->root, pfs->current, pfs->disk, &err
+    );
+
     if (err) {
         RAISE(FSERR, ERR_RESOLVE, false, "Could not resolve path!");
         return;
     }
-    if (node == NULL) {
+
+    if (!node) {
         RAISE(FSERR, ERR_COULD_NOT_OPEN, false, "Couldn't open file");
         return;
     }
+
+    if (node->type != File) {
+        RAISE(FSERR, ERR_COULD_NOT_OPEN, false, "Not a file");
+        return;
+    }
+
+    if (!node->extension)
+        return;
+
+    loadPFSExtension(node, pfs->disk);
+
     struct PFSExtension* last = node->extension_child;
-    while (last->sibling) {
-        print(last->content);
+
+    while (last) {
+        if (last->content)
+            print(last->content);
+
         last = last->sibling;
     }
+    print("\n");
 }
+
+
+
 
 
 void pfs_write(const char* path, const char* content, bool overwrite, struct PFS* pfs)
 {
     if (path == NULL || content == NULL || pfs == NULL ||
-        pfs->root == NULL || pfs->current == NULL)
+        pfs->root == NULL || pfs->current == NULL ||
+        pfs->disk == NULL || pfs->superblock == NULL)
     {
-        RAISE(GENERICERR, ERR_INVALID_ARGS, false, "");
+        RAISE(GENERICERR, ERR_INVALID_ARGS, false, "Invalid arguments");
         return;
     }
 
@@ -653,7 +862,6 @@ void pfs_write(const char* path, const char* content, bool overwrite, struct PFS
     if (content_len == 0 && !overwrite)
         return;
 
-    // Load the existing extension chain.
     if (file->extension)
     {
         loadPFSExtension(file, pfs->disk);
@@ -678,7 +886,7 @@ void pfs_write(const char* path, const char* content, bool overwrite, struct PFS
 
     uint32_t old_size = overwrite ? 0 : file->file_size;
 
-    if (content_len > sizeof(uint32_t) - old_size)
+    if (content_len > UINT32_MAX - old_size)
     {
         RAISE(GENERICERR, ERR_INVALID_ARGS, false, "File too large");
         return;
@@ -692,7 +900,6 @@ void pfs_write(const char* path, const char* content, bool overwrite, struct PFS
 
     if (extension_count == 0)
     {
-        // Overwriting with an empty file.
         struct PFSExtension* ext = file->extension_child;
 
         while (ext != NULL)
@@ -716,7 +923,6 @@ void pfs_write(const char* path, const char* content, bool overwrite, struct PFS
         return;
     }
 
-    // Check available disk space.
     if (pfs->lba > pfs->superblock->total_sectors ||
         extension_count > pfs->superblock->total_sectors - pfs->lba)
     {
@@ -725,13 +931,13 @@ void pfs_write(const char* path, const char* content, bool overwrite, struct PFS
         return;
     }
 
-    // Build the new extension chain in RAM first.
     struct PFSExtension* first = NULL;
     struct PFSExtension* last = NULL;
 
     uint32_t original_lba = pfs->lba;
     uint32_t offset = 0;
 
+    // Build the extension chain in RAM.
     for (uint32_t i = 0; i < extension_count; i++)
     {
         uint32_t chunk_size = content_len - offset;
@@ -770,52 +976,85 @@ void pfs_write(const char* path, const char* content, bool overwrite, struct PFS
         }
 
         last = ext;
-
         pfs->lba++;
         offset += chunk_size;
     }
 
-    // Write the new extensions to disk.
+    // Encode every extension before writing anything.
+    uint8_t** encoded = kmalloc(extension_count * sizeof(uint8_t*));
+
+    if (encoded == NULL)
+        goto allocation_failed;
+
     struct PFSExtension* ext = first;
 
-    while (ext != NULL)
+    for (uint32_t i = 0; i < extension_count; i++)
     {
-        uint8_t* raw = encodePFSExtension(ext);
+        encoded[i] = encodePFSExtension(ext);
 
-        if (raw == NULL)
+        if (encoded[i] == NULL)
         {
-            // Disk writes have not been completed atomically.
-            RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
+            for (uint32_t j = 0; j < i; j++)
+                kfree(encoded[j]);
+
+            kfree(encoded);
             goto allocation_failed;
         }
-
-        write28(ext->sector, raw);
-        kfree(raw);
 
         ext = ext->sibling;
     }
 
-    // Connect the new chain to the existing chain when appending.
+    // Prepare the updated old extension without changing its RAM links yet.
+    uint8_t* old_last_raw = NULL;
+
     if (!overwrite && old_last != NULL)
     {
+        struct PFSExtension* saved_sibling = old_last->sibling;
+        uint32_t saved_sector = old_last->sibling_sector;
+
         old_last->sibling = first;
         old_last->sibling_sector = first->sector;
 
-        uint8_t* raw = encodePFSExtension(old_last);
+        old_last_raw = encodePFSExtension(old_last);
 
-        if (raw == NULL)
+        old_last->sibling = saved_sibling;
+        old_last->sibling_sector = saved_sector;
+
+        if (old_last_raw == NULL)
         {
-            RAISE(GENERICERR, ERR_OUT_OF_MEMORY, false, "");
+            for (uint32_t i = 0; i < extension_count; i++)
+                kfree(encoded[i]);
+
+            kfree(encoded);
             goto allocation_failed;
         }
-
-        write28(old_last->sector, raw);
-        kfree(raw);
     }
 
+    // Write the new extensions.
+    ext = first;
+
+    for (uint32_t i = 0; i < extension_count; i++)
+    {
+        write28(ext->sector, encoded[i]);
+        kfree(encoded[i]);
+        ext = ext->sibling;
+    }
+
+    kfree(encoded);
+
+    // Commit the append to the existing chain.
+    if (!overwrite && old_last != NULL)
+    {
+        write28(old_last->sector, old_last_raw);
+        kfree(old_last_raw);
+
+        old_last->sibling = first;
+        old_last->sibling_sector = first->sector;
+    }
+
+    // Replace the old chain when overwriting.
     if (overwrite)
     {
-        // Release the old chain from RAM.
         struct PFSExtension* old = file->extension_child;
 
         while (old != NULL)
@@ -848,22 +1087,25 @@ void pfs_write(const char* path, const char* content, bool overwrite, struct PFS
     return;
 
 allocation_failed:
-    // Release the newly allocated RAM chain.
-    ext = first;
-
-    while (ext != NULL)
     {
-        struct PFSExtension* next = ext->sibling;
+        struct PFSExtension* ext = first;
 
-        if (ext->content != NULL)
-            kfree(ext->content);
+        while (ext != NULL)
+        {
+            struct PFSExtension* next = ext->sibling;
 
-        kfree(ext);
-        ext = next;
+            if (ext->content != NULL)
+                kfree(ext->content);
+
+            kfree(ext);
+            ext = next;
+        }
+
+        pfs->lba = original_lba;
     }
-
-    pfs->lba = original_lba;
 }
+
+
 
 
 void pfs_mdir(const char* path, Mode mode, struct PFS* pfs) {
@@ -1012,3 +1254,71 @@ void pfs_pwd(struct PFS* pfs)
     print("\n");
     kfree(dirs);
 }
+
+
+void pfs_rm(const char* path, struct PFS* pfs, bool recursive) {
+    if (!path || !pfs)
+        return;
+
+    bool err = false;
+    struct PFSNode* node = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
+    if (err) {
+        RAISE(FSERR, ERR_RESOLVE, false, NULL);
+        return;
+    }
+    if (!node) {
+        print("Target not found\n");
+        return;
+    }
+
+    if (node == pfs->root) {
+        print("Cannot remove root directory\n");
+        return;
+    }
+
+    if (node->type == Folder && !recursive) {
+        print("Cannot remove directory without recursive flag\n");
+        return;
+    }
+
+    removePFSNode(node, pfs);
+}
+
+void pfs_rmdir(const char* path, struct PFS* pfs) {
+    if (path == NULL) {
+        print("Usage: rmdir <directory>\n");
+        return;
+    }
+
+    bool err = false;
+    struct PFSNode* node = resolvePFSPath(path, pfs->root, pfs->current, pfs->disk, &err);
+
+    if (err) {
+        RAISE(FSERR, ERR_RESOLVE, false, NULL);
+        return;
+    }
+    if (!node) {
+        print("Directory not found\n");
+        return;
+    }
+
+    if (node->type != Folder) {
+        print("Target is not a directory\n");
+        return;
+    }
+
+    if (node == pfs->root) {
+        print("Cannot remove root directory\n");
+        return;
+    }
+
+    loadPFSNode(node, pfs->disk);
+
+    if (node->child) {
+        print("Directory is not empty\n");
+        return;
+    }
+
+    removePFSNode(node, pfs);
+}
+
