@@ -355,7 +355,11 @@ void removeDir(ParsedCommand* n) {
 }
 
 void move(ParsedCommand* n) {
-    ramfs_rename(n->argv[0], n->argv[1], ramfs);
+    if (is_ramfs) {
+        ramfs_rename(n->argv[0], n->argv[1], ramfs);
+    } else {
+        pfs_mv(n->argv[0], n->argv[1], pfs);
+    }
 }
 
 void copy(ParsedCommand* n) {

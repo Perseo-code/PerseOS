@@ -209,7 +209,7 @@ struct PFSNode* resolvePFSPath(const char* path, struct PFSNode* root, struct PF
         }
         node = findPFSNode(component, node, disk, false); // Try to find the node
         if (node == NULL) {
-            print("Node is nullptr\n");
+            //print("Node is nullptr\n");
             *err = true;
             return NULL; // If it fails, returns nullptr.
         }

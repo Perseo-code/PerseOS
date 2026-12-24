@@ -529,6 +529,43 @@ void freePFSExtension(struct PFSExtension* extension) {
     kfree(extension);
 }
 
+void unlinkPFSChild(struct PFSNode* node, struct PFS* pfs) {
+    if (!node || !node->parent || !pfs || !pfs->disk)
+        return;
+
+    struct PFSNode* parent = node->parent;
+    loadPFSNode(parent, pfs->disk);
+
+    if (parent->child == node) {
+        parent->child = node->nextSibling;
+        parent->child_sector = node->sibling_sector;
+    }
+    else {
+        struct PFSNode* prev = parent->child;
+
+        while (prev && prev->nextSibling != node)
+            prev = prev->nextSibling;
+
+        if (!prev)
+            return;
+
+        prev->nextSibling = node->nextSibling;
+        prev->sibling_sector = node->sibling_sector;
+
+        writePFSNode(prev, prev->sector, pfs->disk);
+    }
+
+    if (!parent->child) {
+        parent->has_children = false;
+        parent->child_sector = 0;
+    }
+
+    writePFSNode(parent, parent->sector, pfs->disk);
+
+    node->parent = NULL;
+    node->nextSibling = NULL;
+}
+
 bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk) {
     if (parent == NULL || child == NULL)
         return false;
@@ -1322,3 +1359,114 @@ void pfs_rmdir(const char* path, struct PFS* pfs) {
     removePFSNode(node, pfs);
 }
 
+void pfs_mv(const char* path, const char* newPath, struct PFS* pfs) {
+    if (!path || !newPath || !pfs) {
+        RAISE(GENERICERR, ERR_INVALID_ARGS, false, NULL);
+        return;
+    }
+
+    bool err = false;
+
+    struct PFSNode* node = resolvePFSPath(
+        path, pfs->root, pfs->current, pfs->disk, &err
+    );
+
+    if (err || !node) {
+        RAISE(FSERR, ERR_RESOLVE, false, NULL);
+        return;
+    }
+
+    if (node == pfs->root) {
+        RAISE(FSERR, ERR_INVALID_ARGS, false,
+              "Cannot move root directory");
+        return;
+    }
+
+    // Save the original name in case the destination is a directory.
+    char original_name[MAX_NAMESIZE];
+    strcpy(original_name, node->name);
+
+    // First, check whether the destination already exists.
+    err = false;
+
+    struct PFSNode* existing = resolvePFSPath(
+        newPath, pfs->root, pfs->current, pfs->disk, &err
+    );
+
+    struct PFSNode* dest_parent = NULL;
+    const char* dest_name = NULL;
+
+    if (!err && existing != NULL) {
+        if (existing->type != Folder) {
+            RAISE(FSERR, ERR_INVALID_ARGS, false,
+                  "Destination already exists and is not a directory");
+            return;
+        }
+
+        // Destination is an existing directory.
+        dest_parent = existing;
+        dest_name = original_name;
+    }
+    else {
+        // Destination does not exist: interpret it as a new path.
+        struct PFSParentResult dest = resolvePFSParent(
+            newPath, pfs->root, pfs->current, pfs->disk
+        );
+
+        if (dest.err || !dest.parent || dest.parent->type != Folder) {
+            RAISE(FSERR, ERR_RESOLVE, false, NULL);
+            return;
+        }
+
+        dest_parent = dest.parent;
+        dest_name = dest.name;
+    }
+
+    if (strlen(dest_name) >= MAX_NAMESIZE) {
+        RAISE(FSERR, ERR_INVALID_ARGS, false, "Filename too long");
+        return;
+    }
+
+    // Prevent moving a directory into itself or a descendant.
+    if (node->type == Folder) {
+        struct PFSNode* current = dest_parent;
+
+        while (current) {
+            if (current == node) {
+                RAISE(FSERR, ERR_INVALID_ARGS, false,
+                      "Cannot move a directory into itself");
+                return;
+            }
+
+            current = current->parent;
+        }
+    }
+
+    // Check for duplicate names in the destination.
+    loadPFSNode(dest_parent, pfs->disk);
+
+    for (struct PFSNode* child = dest_parent->child;
+         child != NULL; child = child->nextSibling) {
+
+        if (child != node && streq(child->name, dest_name)) {
+            RAISE(FSERR, ERR_INVALID_ARGS, false,
+                  "Destination already contains this name");
+            return;
+        }
+    }
+
+    // Move and rename.
+    unlinkPFSChild(node, pfs);
+
+    strcpy(node->name, dest_name);
+    node->name_size = strlen(dest_name) + 1;
+
+    node->parent = dest_parent;
+    node->parent_sector = dest_parent->sector;
+
+    if (!appendPFSChild(dest_parent, node, pfs->disk)) {
+        RAISE(FSERR, ERR_RESOLVE, false,
+              "Could not append moved node");
+        return;
+    }
+}

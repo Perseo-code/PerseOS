@@ -34,3 +34,4 @@ void pfs_getSectorData(uint32_t sector);
 void pfs_pwd(struct PFS* pfs);
 void pfs_rm(const char* path, struct PFS* pfs, bool recursive);
 void pfs_rmdir(const char* path, struct PFS* pfs);
+void pfs_mv(const char* path, const char* newPath, struct PFS* pfs);
