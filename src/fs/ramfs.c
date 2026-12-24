@@ -145,7 +145,7 @@ void ramfs_pwd(struct RamFS* ramfs)
     }
 
 
-    reverse(dirs, (dir_size) * sizeof(struct FSNode*));
+    reverse(dirs, dir_size, sizeof(struct FSNode*));
     size_t count = 0;
     while (count < dir_size)
     {
@@ -513,7 +513,7 @@ void ramfs_find(const char *name, struct RamFS* ramfs)
     size_t count = 0;
     while (!empty)
     {
-        reverse(dirs, (dir_size + 1) * sizeof(struct FSNode));
+        reverse(dirs, dir_size, sizeof(struct FSNode));
         struct FSNode *printme = &dirs[count];
         print("/");
         print(printme->name);

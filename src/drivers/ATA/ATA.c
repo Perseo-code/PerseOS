@@ -151,13 +151,13 @@ void read28(uint32_t lba, uint8_t* buffer) {
 }
 
 void write28(uint32_t lba, const uint8_t* buffer) {
-    print("Write process requested\n");
+    //print("Write process requested\n");
     if (lba > 0x0FFFFFFF) {
         RAISE(DEVICEERR, ERR_DEVICE_WRITE_FAILED, false,
             "LBA exceeds ATA LBA28 range");
         return;
     }
-    print("Checking wether the device exists...");
+    //print("Checking wether the device exists...");
     if (!exists) {
         RAISE(DEVICEERR, ERR_DEVICE_NOT_FOUND, false, "ATA Device Not found");
         return;

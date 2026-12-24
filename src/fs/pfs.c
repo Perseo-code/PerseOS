@@ -43,19 +43,14 @@ struct PFSNode* createPFSNode(Types type, const char* name, bool extension, stru
 }
 
 uint8_t* encodePFSNode(struct PFSNode* node) {
-    print("A");
     uint8_t* result = (uint8_t*)kmalloc(SECTOR_SIZE);
-    print("B");
     if (result == NULL) return NULL;
-    print("C");
     memset(result, 0, SECTOR_SIZE);
-    print("D");
     size_t length = node->name_size;
     int i = 0;
     for (; i < length && i < MAX_NAMESIZE; i++) {
         result[i] = (uint8_t)node->name[i];
     }
-    print("E");
     i = MAX_NAMESIZE;
     result[i] = (node->type & 1) << 3;
     result[i] |= (node->mode & 1) << 2;
@@ -73,7 +68,6 @@ uint8_t* encodePFSNode(struct PFSNode* node) {
     WRITE_U32_LE(result, i, node->parent_sector);
     i += 4;
     WRITE_U32_LE(result, i, node->sibling_sector);
-    print("F");
     return result;
 }
 
@@ -127,7 +121,7 @@ struct PFSNode* findPFSNode(const char* name, struct PFSNode* dir, struct ATA* d
     
     loadPFSNode(dir, disk);
 
-    if (dir->child == NULL) {print("PFSFind is returning NULL\n"); return NULL;}
+    if (dir->child == NULL) {return NULL;}
     struct PFSNode *node = dir->child;
     struct PFSNode *foundit;
     while (node)
@@ -147,21 +141,14 @@ struct PFSNode* findPFSNode(const char* name, struct PFSNode* dir, struct ATA* d
         node = node->nextSibling;
     }
 
-    print("PFSFind is returning NULL due to not finding the requested node\n");
     return NULL;
 }
 
 void loadPFSNode(struct PFSNode* parent, struct ATA* disk) {
-    print("A\n");
     if (parent == NULL) {return;}
-    print("B\n");
     if (parent->children_loaded) {return;}
-    print("C\n");
-    print(parent->has_children ? "HAS CHILDREN\n" : "NO CHILDREN\n");
     if (!parent->has_children) {return;} 
-    print("D\n");
     if (parent->child_sector == 0) {return;}
-    print("E\n");
     uint32_t lba = parent->child_sector;
     uint8_t* raw = (uint8_t*)kmalloc(SECTOR_SIZE);
     if (raw == NULL) return;
@@ -174,7 +161,6 @@ void loadPFSNode(struct PFSNode* parent, struct ATA* disk) {
     }
     parent->child = child;
     child->parent = parent;
-    print("F\n");
     while (child->sibling_sector != 0) {
         if (lba > 0x0FFFFFFF) break;
         lba = child->sibling_sector;
@@ -184,7 +170,6 @@ void loadPFSNode(struct PFSNode* parent, struct ATA* disk) {
         child->nextSibling->parent = child->parent;
         child = child->nextSibling;
     }
-    print("G\n");
     parent->children_loaded = true;
     kfree(raw);
 }
@@ -214,7 +199,6 @@ void freePFSNode(struct PFSNode* node) {
 }
 
 bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* disk) {
-    print("A\n");
     if (parent == NULL || child == NULL)
         return false;
     
@@ -230,32 +214,12 @@ bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* d
         parent->children_loaded = true;
         parent->child = child;
         parent->child_sector = child->sector;
-        print("Parent: ");
-        print(intToString(parent->sector));
-        print("\n");
-        print("Child sector: ");
-        print(intToString(child->sector));
-        print("\n");
-        print(child == NULL ? "Child is NULL" : "Child isn't NULL");
-        print("\n");
-        print(child->name);
-        print("\n");
-        print(intToString(child->name_size));
-        print("\n");
-        print(child->type == Folder ? "Is a folder" : "Is a file");
-        print("\n");
-        print(child->parent == parent ? "Child es de parent" : "Child no es de parent");
         uint8_t* raw_parent = encodePFSNode(parent);
-        print("Parent encoded successfully");
         uint8_t* raw_child = encodePFSNode(child);
-        print("Children encoded successfully");
         write28(parent->sector, raw_parent);
-        print("F\n");
         write28(child->sector, raw_child);
-        print("G\n");
         kfree(raw_parent);
         kfree(raw_child);
-        print("H\n");
         return true;
     }
     struct PFSNode* last = parent->child;
@@ -273,19 +237,10 @@ bool appendPFSChild(struct PFSNode* parent, struct PFSNode* child, struct ATA* d
     last->nextSibling = child;
     uint8_t* raw_last = encodePFSNode(last);
     uint8_t* raw_child = encodePFSNode(child);
-    print("E");
-    print("\n");
-    print(intToString(last->sector));
-    print("\n");
     write28(last->sector, raw_last);
-    print("F");
-    print("\n");
     write28(child->sector, raw_child);
-    print("G");
-    print("\n");
     kfree(raw_last);
     kfree(raw_child);
-    print("H\n");
     return true;
 }
 
@@ -345,7 +300,9 @@ void pfs_init(struct ATA* disk, struct PFS* pfs) {
     pfs->current = NULL;
 }
 
-void pfs_format(struct PFS* pfs) {
+void pfs_format(struct PFS* pfs) {print("LBA: ");
+    print(intToString(pfs->lba));
+    print("\n");
     print("Starting format.\n");
     print("Creating Superblock...");
     pfs->superblock = createSuperBlock(2, getTotalSectors());
@@ -498,9 +455,6 @@ void pfs_mdir(const char* path, Mode mode, struct PFS* pfs) {
         return;
     }
 
-    print("LBA: ");
-    print(intToString(pfs->lba));
-    print("\n");
     pfs->lba++;
 
     appendPFSChild(node.parent, newFolder, pfs->disk);
@@ -608,7 +562,7 @@ void pfs_pwd(struct PFS* pfs)
     }
 
 
-    reverse(dirs, (dir_size) * sizeof(struct PFSNode*));
+    reverse(dirs, dir_size, sizeof(struct PFSNode*));
     size_t count = 0;
     while (count < dir_size)
     {
