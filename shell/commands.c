@@ -245,8 +245,8 @@ void get_seconds(ParsedCommand* n) {
 }
 
 void version(ParsedCommand* n) {
-    print("PerseOS v0.3");
-    print("\n");
+    println("PerseOS v0.4 (Phi)");
+    println("Persistent Filesystem Update");
 }
 
 void clear(ParsedCommand* n) {
