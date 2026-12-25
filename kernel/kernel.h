@@ -12,4 +12,3 @@
 #include <timer/timer.h>
 #include <tests/paging/vmm_test.h>
 #include <tests/memory/memorytest.h>
-#include <multiboot_tags.h>

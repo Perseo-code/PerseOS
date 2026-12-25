@@ -14,6 +14,7 @@ header_start:
     dd ARCH
     dd HEADER_LENGTH
     dd CHECKSUM
+    %if 0
     info_tag_start:
         dw 1 ; type: info request
         dw 0 ; flags = 0
@@ -34,4 +35,5 @@ header_start:
     dw 0
     dw 0
     dd 8
+    %endif
 header_end:
