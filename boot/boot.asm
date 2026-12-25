@@ -15,12 +15,12 @@ _start:
    lgdt [gdt_descriptor]
 
    ; Reload data segments
-   mov ax, DATA_SELECTOR
-   mov ds, ax
-   mov es, ax
-   mov fs, ax
-   mov gs, ax
-   mov ss, ax
+   mov dx, DATA_SELECTOR
+   mov ds, dx
+   mov es, dx
+   mov fs, dx
+   mov gs, dx
+   mov ss, dx
 
    ; Finally, we boot the kernel
    jmp CODE_SELECTOR:start32

@@ -9,14 +9,29 @@ align 8 ; We have to align the multiboot section exactly 8 bytes
 
 
 ; Write them inside the sector
-dd MAGIC
-dd ARCH
-dd HEADER_LENGTH
-dd CHECKSUM
-; Note: Each tag is 16 bytes wide, and remember that the final one is only bytes.
-; That influences in the header length, which right now is hardcored with the number 24 (0x18 in hex)
-; Remember to align
-; Make the end tag so grub knows that the sector ends here
-dw 0
-dw 0
-dd 8
+header_start:
+    dd MAGIC
+    dd ARCH
+    dd HEADER_LENGTH
+    dd CHECKSUM
+    info_tag_start:
+        dw 1 ; type: info request
+        dw 0 ; flags = 0
+        dd info_tag_end - info_tag_start ; size
+        dd 1 ; request boot command line
+        dd 2 ; request bootloader name
+        dd 6 ; request memory map
+    info_tag_end:
+    align 8
+    fb_tag_start:
+        dw 5                                    ; type: framebuffer
+        dw 1                                    ; flags: 1 = optional (won't fail if unavailable)
+        dd fb_tag_end - fb_tag_start            ; size (20 bytes)
+        dd 1024                                 ; width
+        dd 768                                  ; height
+        dd 32                                   ; depth (bpp)
+    fb_tag_end:
+    dw 0
+    dw 0
+    dd 8
+header_end:
