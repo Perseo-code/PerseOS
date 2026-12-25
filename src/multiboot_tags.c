@@ -1,4 +1,4 @@
-#include <multiboot_tags.h>
+/*#include <multiboot_tags.h>
 #include <stddef.h>
 struct mb2_all multiboot_get_tag(uint32_t magic, uintptr_t mbi_addr) {
     struct mb2_all result = {
@@ -34,4 +34,4 @@ struct mb2_all multiboot_get_tag(uint32_t magic, uintptr_t mbi_addr) {
     }
 
     return result;
-}
+}*/

@@ -1,4 +1,4 @@
-#ifndef PERSEOS_MULTIBOOT_TAGS
+/*#ifndef PERSEOS_MULTIBOOT_TAGS
 #define PERSEOS_MULTIBOOT_TAGS
 
 #include <stdint.h>
@@ -78,4 +78,4 @@ struct mb2_all {
 
 struct mb2_all multiboot_get_tag(uint32_t magic, uintptr_t mbi_addr);
 
-#endif
+#endif*/
