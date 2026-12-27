@@ -32,7 +32,7 @@ void init() {
     pfs = kmalloc(sizeof(struct PFS));
     ata_init(disk);
     pfs_init(disk, pfs);
-    //clean_screen();
+    clean_screen();
 }
 
 void kernel_main() {
