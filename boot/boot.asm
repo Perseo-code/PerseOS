@@ -2,8 +2,13 @@ BITS 32
 
 section .bss
 global stack_top
+global mb_magic
+global mb_mbi
 stack_bottom: resb 16384
 stack_top:
+mb_magic: resd 1
+mb_mbi: resd 1
+
 section .text
 %include "gdt.inc"
 global _start
@@ -13,7 +18,8 @@ _start:
    cli
    mov esp, stack_top
    lgdt [gdt_descriptor]
-
+   mov [mb_magic], eax
+   mov [mb_mbi], ebx
    ; Reload data segments
    mov dx, DATA_SELECTOR
    mov ds, dx

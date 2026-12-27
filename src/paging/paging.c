@@ -2,52 +2,87 @@
 #include <error/error.h>
 #include <string.h>
 #include <debugger/debugger.h>
-#define BITMAP_SIZE 2048
-#define MAX_FRAMES 16384
-uint8_t bitmap[BITMAP_SIZE];
-uint8_t protection_bitmap[BITMAP_SIZE];
+#include <multiboot_tags.h>
+uint8_t *bitmap = NULL;
+uint8_t *protection_bitmap = NULL;
+uint32_t total_frames = 0;
+uint32_t bitmap_size = 0;
 uint32_t page_directory[1024] __attribute__((aligned(4096))); // Each 4 KiB
 uint32_t first_page_table[1024] __attribute__((aligned(4096))); // In total 8 KiB
 
 #define DEBUG_HALT 0
 
 void paging_init() {
-    for (uint32_t i = 0; i < 1024; i++)
-    {
+    memset(page_directory, 0, sizeof(page_directory));
+
+    // Entry 0: 0..4 MiB (covers BIOS, VGA, Multiboot tags, kernel, and both bitmaps)
+    for (uint32_t i = 0; i < 1024; i++) {
         first_page_table[i] = (i * 0x1000) | 3;
     }
+    page_directory[0] = ((uint32_t)first_page_table) | 3;
 
-    memset(page_directory, 0, sizeof(page_directory));
-    
-    page_directory[0] =     
-        ((uint32_t)first_page_table) | 3;
-    
+    // Optional: map 4..8 MiB ONLY if protection_bitmap ever reaches past 4 MiB
+    uintptr_t bm_end = (uintptr_t)protection_bitmap + bitmap_size;
+    if (bm_end > 0x400000) {
+        uint32_t *pt1 = (uint32_t *)pmm_alloc_page(true);
+        for (uint32_t i = 0; i < 1024; i++) {
+            pt1[i] = (0x400000 + i * 0x1000) | 3;
+        }
+        page_directory[1] = ((uint32_t)pt1) | 3;
+    }
+
     page_directory[1023] = ((uint32_t)page_directory) | 3;
     paging_enable(page_directory);
 }
 
-void pmm_init()
-{
-    memset(bitmap, 0, BITMAP_SIZE);
-    memset(protection_bitmap, 0, BITMAP_SIZE);    
-    uint32_t kernel_start_index = (uintptr_t)&kernel_start / PAGE_SIZE;
-    uint32_t kernel_end_index = ((uintptr_t)&kernel_end + PAGE_SIZE - 1) / PAGE_SIZE;
-    for (uint32_t i = kernel_start_index; i < kernel_end_index; i++) {
-        setBit(i);
-        setProtectionBit(i);
-    }
-    for (uint32_t i = 0; i < 256; i++) {
-        setBit(i);
-        setProtectionBit(i);
+
+void pmm_init(struct mb2_tag_mmap *mmap) {
+    uint8_t *end = (uint8_t *)mmap + mmap->size;
+
+    uint64_t max_addr = 0;
+    for (struct mb2_mmap_entry *e = mmap->entries;
+         (uint8_t *)e < end;
+         e = (void *)((uint8_t *)e + mmap->entry_size))
+    {
+        if (e->type == MB2_MEMORY_AVAILABLE) {
+            uint64_t top = e->addr + e->len;
+            if (top > 0x100000000ULL) top = 0x100000000ULL; // 4 GiB limit for 32-bit
+            if (top > max_addr) max_addr = top;
+        }
     }
 
-    /*println(testBit(256) ? "Bit 256 is active" : "Bit 256 is inactive");
-    println(testBit(257) ? "Bit 257 is active" : "Bit 257 is inactive");
-    println(testBit(269) ? "Bit 269 is active" : "Bit 269 is inactive");
-    println(testBit(270) ? "Bit 270 is active" : "Bit 270 is inactive");
-    print("Bitmap index 32: ");
-    println(hexToString(bitmap[32]));*/
+    total_frames = max_addr / PAGE_SIZE;
+    bitmap_size = (total_frames + 7) / 8;
+
+    uintptr_t k_end = ((uintptr_t)&kernel_end + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+    bitmap = (uint8_t *)k_end;
+    protection_bitmap = bitmap + bitmap_size;
+
+    memset(bitmap, 0xFF, bitmap_size);
+    memset(protection_bitmap, 0xFF, bitmap_size);
+
+    for (struct mb2_mmap_entry *e = mmap->entries;
+         (uint8_t *)e < end;
+         e = (void *)((uint8_t *)e + mmap->entry_size))
+    {
+        if (e->type == MB2_MEMORY_AVAILABLE) {
+            uint32_t end_frame = (e->addr + e->len) / PAGE_SIZE;
+            if (end_frame > total_frames) end_frame = total_frames;
+
+            for (uint32_t i = e->addr / PAGE_SIZE; i < end_frame; i++) {
+                clearBit(i);
+                clearProtectionBit(i);
+            }
+        }
+    }
+
+    uint32_t used_end = ((uintptr_t)protection_bitmap + bitmap_size + PAGE_SIZE - 1) / PAGE_SIZE;
+    for (uint32_t i = 0; i < used_end; i++) {
+        setBit(i);
+        setProtectionBit(i);
+    }
 }
+
 
 uint32_t vmm_create_virtual_addr(uint16_t directory_index, uint16_t table_index, uint16_t offset) {
     if (directory_index > 0x03FF || table_index > 0x03FF || offset > 0x0FFF) {
@@ -78,7 +113,7 @@ uint32_t index_to_virtual_address(uint32_t dir_index) {
 
 uint32_t pmm_alloc_page(bool protect)
 {
-    for (uint32_t i = 0; i < MAX_FRAMES; i++) {
+    for (uint32_t i = 0; i < total_frames; i++) {
         if (!testBit(i) && !testProtectionBit(i)) {
             setBit(i);
             if (protect) setProtectionBit(i);
@@ -92,7 +127,7 @@ uint32_t pmm_alloc_page(bool protect)
 bool pmm_free_page(uint32_t addr)
 {
     if (addr % PAGE_SIZE != 0) return false;
-    if (addr / PAGE_SIZE >= MAX_FRAMES) return false;
+    if (addr / PAGE_SIZE >= total_frames) return false;
     if (!testBit(addr / PAGE_SIZE)) return false;
     if (testProtectionBit(addr / PAGE_SIZE)) return false;
     clearBit(addr / PAGE_SIZE);
@@ -172,33 +207,5 @@ uint32_t vmm_translate(uint32_t virtual_address) { // Translate from virtual add
     return (*pte & 0xFFFFF000) + d.offset;
 }
 /*
-
-TODO: Implement dynamic page table allocation.
-Current architecture:
-32-bit x86.
-Classic non-PAE paging.
-1024 Page Directory entries.
-1024 Page Table entries per directory entry.
-4 KiB pages.
-Currently only the first 4 MiB are identity-mapped.
-Tasks:
-Implement dynamic Page Table allocation.
-Allocate a physical page for a new Page Table using the PMM.
-Make the allocated physical page accessible to the kernel.
-Initialize all 1024 entries to zero.
-Install the Page Table's physical address into the
-appropriate Page Directory entry.
-Set the required flags (Present, Writable, etc.).
-Implement virtual-to-physical page mapping.
-Handle existing mappings and allocation failures.
-Invalidate the relevant TLB entry after changing mappings.
-IMPORTANT:
-The PMM currently tracks 64 MiB.
-The PMM reserves the first 1 MiB.
-The current paging setup maps only 4 MiB.
-Physical memory addresses are currently being treated
-as directly accessible pointers.
-This assumption must be addressed before dynamically
-accessing page tables outside the mapped region.
-After implementing paging, revisit the kernel heap. 
+I hate this part of OS developing ;-;
 */

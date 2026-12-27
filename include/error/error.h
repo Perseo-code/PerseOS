@@ -103,3 +103,5 @@ typedef struct Error {
 Error* create_err(AllErrTypes type, uint8_t err, bool warning, const char* args);
 
 void raise(Error*);
+
+void panic(const char* msg);

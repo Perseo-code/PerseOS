@@ -2,17 +2,18 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <multiboot_tags.h>
 #define PAGE_SIZE 4096
 
 extern uint32_t page_directory[1024];
 extern uint32_t first_page_table[1024];
-extern uint8_t bitmap[2048];
-extern uint8_t protection_bitmap[2048];
+extern uint8_t *bitmap;
+extern uint8_t *protection_bitmap;
 extern uint8_t kernel_start;
 extern uint8_t kernel_end;
-void paging_init();
+void paging_init(void);
 extern void paging_enable(uint32_t* page_directory);
-void pmm_init();
+void pmm_init(struct mb2_tag_mmap *mmap);
 uint32_t pmm_alloc_page(bool protection);
 bool pmm_free_page(uint32_t addr);
 

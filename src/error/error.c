@@ -98,3 +98,10 @@ void raise(Error* err) {
     }
     println(msg);
 }
+
+
+void panic(const char* msg) {
+    println(msg);
+    println("KERNEL PANIC");
+    asm volatile ("cli; hlt");
+}

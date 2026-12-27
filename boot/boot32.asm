@@ -3,8 +3,7 @@ section .text
 global start32
 extern kernel_main
 start32:
-   push ebx
-   push eax
+   and esp, -16      ; align to 16 bytes
    call kernel_main
 
 .loop:

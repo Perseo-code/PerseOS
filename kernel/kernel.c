@@ -11,10 +11,15 @@ void init() {
     outb(PIC1_DATA, 0xFC);
     outb(PIC2_DATA, 0xFF);
     print("Set PIC DATA output\n");
+    struct mb2_all mb_tags = multiboot_get_tag(mb_magic, mb_mbi);
+    print("Got multiboot info\n");
+    if (mb_tags.map_tag == NULL) {
+        panic("MAP TAG IS NULL. PANIC");
+    }
+    pmm_init(mb_tags.map_tag);
+    print("PMM initialized successfully\n");
     paging_init();
     print("Paging initialized successfully\n");
-    pmm_init();
-    print("PMM initialized successfully\n");
     bool test = vmm_test();
     print(test ? "Virtual memory manager doesn't work." : "Virtual memory manager works");
     heap_init();
@@ -27,7 +32,7 @@ void init() {
     pfs = kmalloc(sizeof(struct PFS));
     ata_init(disk);
     pfs_init(disk, pfs);
-    clean_screen();
+    //clean_screen();
 }
 
 void kernel_main() {
