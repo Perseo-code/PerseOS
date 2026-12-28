@@ -7,8 +7,7 @@
 #include <drivers/vga/font8x8.h>
 #include <paging/paging.h>
 
-#define DEFAULT_BG FB_WHITE
-#define DEFAULT_FG FB_BLACK
+
 #define FRAMEBUFFER_STARTING_ADDRESS 0xA0000000
 
 extern volatile uint8_t* framebuffer; 
@@ -24,6 +23,9 @@ typedef enum FBColors : uint32_t {
     FB_YELLOW = 0xFF00FF,
     FB_WHITE = 0xFFFFFF
 } FBColors;
+
+extern FBColors default_bg_color;
+extern FBColors default_fg_color;
 
 typedef enum FBScreenType {
     INDEXED_COLOR,

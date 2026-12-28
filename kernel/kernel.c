@@ -27,7 +27,7 @@ void init() {
     asm volatile ("sti"); //Enable interruptions
     print("Interruptions enabled successfully.\n");
     FBinit(*(mb_tags.fb_tag));
-    clear_bg(FB_WHITE);
+    clear_bg(default_bg_color);
     print("Hello, World!\n");
     print("Hello, Friend!");
     ramfs = kmalloc(sizeof(struct RamFS));

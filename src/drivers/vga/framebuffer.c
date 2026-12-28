@@ -8,7 +8,8 @@
 //#define POS(x, y) OFFSET(x, y) / 4
 uint32_t max_width = 0;
 uint32_t max_height = 0;
-
+FBColors default_bg_color = FB_WHITE;
+FBColors default_fg_color = FB_BLACK;
 FBScreenType fb_type = DIRECT_RGB_COLOR;
 uint8_t red_pos = 0;
 uint8_t blue_pos = 0;
@@ -103,7 +104,7 @@ void putchar(char character, FBColors fg) {
         current_x = 0;
         return;
     }
-    drawChar(character, current_x, current_y, fg, FB_WHITE);
+    drawChar(character, current_x, current_y, fg, default_bg_color);
     current_x += GAP_PIXELS;
 }
 
@@ -127,7 +128,7 @@ void printColor(const char* text, FBColors fg, FBColors bg) {
 void print(const char* text) {
     size_t len = strlen(text);
     for (int i = 0; i < len; i++) {
-        putchar(text[i], FB_BLACK);
+        putchar(text[i], default_fg_color);
     }
 }
 
@@ -137,7 +138,7 @@ void println(const char* text) {
 }
 
 void clean_screen() {
-    clear_bg(FB_WHITE);
+    clear_bg(default_bg_color);
     current_x = 0;
     current_y = 0;
 }
@@ -155,7 +156,7 @@ void eraseLast() {
     }
     for (uint32_t row = 0; row < 8; row++) {
         for (uint32_t col = 0; col < 8; col++) {
-            put_pixel(pixel_x + col, pixel_y + row, DEFAULT_BG);
+            put_pixel(pixel_x + col, pixel_y + row, default_bg_color);
         }
     }
 

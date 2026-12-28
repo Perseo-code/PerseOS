@@ -392,6 +392,20 @@ void printDiskData(ParsedCommand* n) {
     pfs_printData(pfs);
 }
 
+bool next = true;
+
+void change_screen_mode(ParsedCommand* n) {
+    if (next) {
+        default_bg_color = FB_BLACK;
+        default_fg_color = FB_WHITE;
+    } else {
+        default_bg_color = FB_WHITE;
+        default_fg_color = FB_BLACK;
+    }
+    next = !next;
+    clean_screen();
+}
+
 
 const CMD commands[] = {
     { help, "help", "Show this message"},
@@ -421,7 +435,8 @@ const CMD commands[] = {
     { mount, "mount", "Mount the ATA device" },
     { umount, "umount", "Go back to RamFS"},
     { printDiskData, "ddata", "Data about the disk"},
-    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"}
+    { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"},
+    { change_screen_mode, "smode", "Change the screen mode. Alter between light and dark"}
 };
 
 const size_t CMDS =

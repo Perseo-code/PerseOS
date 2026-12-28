@@ -23,7 +23,7 @@ void readKey() {
             return;
         // Enter pressed
         case 28:
-            putchar('\n', DEFAULT_FG);
+            putchar('\n', default_fg_color);
             inputBuffer[input_length] = '\0';
 
             if (enterCallback)
@@ -63,5 +63,5 @@ void readKey() {
     }
     if (c)
         inputBuffer[input_length++] = c;
-        putchar(c, DEFAULT_FG);
+        putchar(c, default_fg_color);
 }
