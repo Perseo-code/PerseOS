@@ -24,8 +24,12 @@ void init() {
     print(test ? "Virtual memory manager doesn't work." : "Virtual memory manager works");
     heap_init();
     print("Heap initialized successfully\n");
-    asm volatile ("sti"); // Enable interruptions
+    asm volatile ("sti"); //Enable interruptions
     print("Interruptions enabled successfully.\n");
+    FBinit(*(mb_tags.fb_tag));
+    clear_bg(FB_WHITE);
+    print("Hello, World!\n");
+    print("Hello, Friend!");
     ramfs = kmalloc(sizeof(struct RamFS));
     ramfs_init(ramfs);
     struct ATA* disk = kmalloc(sizeof(struct ATA));
@@ -37,8 +41,8 @@ void init() {
 
 void kernel_main() {
     init();
-    printColor("Welcome to PerseOS!\n", VGA_GREEN, VGA_BLACK);
-    printColor("Write 'help' to see every command for now\n", VGA_BLACK, VGA_CYAN);
+    print("Welcome to PerseOS!\n");
+    print("Write 'help' to see every command for now\n");
     shell_init();
     while (true) {}
 }

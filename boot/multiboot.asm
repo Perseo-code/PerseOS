@@ -23,7 +23,7 @@ header_start:
         dd 2 ; request bootloader name
         dd 6 ; request memory map
     info_tag_end:
-    %if 0
+    
     align 8
     fb_tag_start:
         dw 5                                    ; type: framebuffer
@@ -33,7 +33,6 @@ header_start:
         dd 768                                  ; height
         dd 32                                   ; depth (bpp)
     fb_tag_end:
-    %endif
     align 8
     dw 0
     dw 0

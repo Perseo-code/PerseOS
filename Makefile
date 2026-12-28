@@ -46,7 +46,7 @@ $(ISO_IMAGE): $(KERNEL_ELF)
 
 
 run: $(ISO_IMAGE)
-	qemu-system-x86_64 -cdrom $(ISO_IMAGE) -hda disk.img -d int -no-reboot -no-shutdown
+	qemu-system-i386 -cdrom $(ISO_IMAGE)  -hda disk.img -d int -no-reboot -no-shutdown
 
 
 clean:

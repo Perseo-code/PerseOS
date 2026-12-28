@@ -14,3 +14,4 @@
 #include <tests/memory/memorytest.h>
 #include <multiboot_tags.h>
 #include <error/error.h>
+#include <drivers/vga/framebuffer.h>

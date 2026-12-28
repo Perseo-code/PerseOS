@@ -71,6 +71,13 @@ struct mb2_tag_framebuffer {
     uint8_t  bpp;
     uint8_t  fb_type;
     uint16_t reserved;
+
+    uint8_t red_field_position;
+    uint8_t red_mask_size;
+    uint8_t green_field_position;
+    uint8_t green_mask_size;
+    uint8_t blue_field_position;
+    uint8_t blue_mask_size;
 };
 
 struct mb2_all {

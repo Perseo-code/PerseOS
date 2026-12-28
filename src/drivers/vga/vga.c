@@ -1,5 +1,7 @@
 #include <drivers/vga/vga.h>
 
+#ifdef _VGA_TEXT_MODE
+
 static uint16_t y = 0;
 static uint16_t x = 0;
 
@@ -97,4 +99,4 @@ void eraseLast() {
         y--;
     }
 }
-
+#endif
