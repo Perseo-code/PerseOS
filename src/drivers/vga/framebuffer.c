@@ -164,4 +164,32 @@ void eraseLast() {
     current_y = pixel_y;
 }
 
+void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color) {
+    int32_t x = x1;
+    int32_t y = y1;
+    int32_t dx = abs(x1 - x2);
+    int32_t dy = -abs(y1 - y2);
+    int32_t sx = x1 < x2 ? 1 : -1;
+    int32_t sy = y1 < y2 ? 1 : -1;
+    int32_t error = dx + dy;
+    int32_t e2 = 0;
+    
+    while (x != x2 || y != y2) {
+        put_pixel(x, y, color);
+        if (x == x2 && y == y2) {
+            return;
+        }
+
+        e2 = error * 2;
+        if (e2 >= dy) {
+            error += dy;
+            x += sx;
+        }
+        if (e2 <= dx) {
+            error += dx;
+            y += sy;
+        }
+    }
+}
+
 #endif

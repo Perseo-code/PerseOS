@@ -6,7 +6,7 @@
 #include <multiboot_tags.h>
 #include <drivers/vga/font8x8.h>
 #include <paging/paging.h>
-
+#include <math.h>
 
 #define FRAMEBUFFER_STARTING_ADDRESS 0xA0000000
 
@@ -52,6 +52,7 @@ void println(const char* text);
 void printColor(const char* text, FBColors fg, FBColors bg);
 void eraseLast();
 void clean_screen();
+void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color);
 void drawRect();
 void drawCircle();
 #endif
