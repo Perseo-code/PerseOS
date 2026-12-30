@@ -31,6 +31,7 @@ void kernel_main() {
     init();
     print("Welcome to PerseOS!\n");
     print("Write 'help' to see every command for now\n");
+    drawFillEqTriangle(max_width / 2, max_height / 2, 300, 200, FB_BLACK, FB_GREEN);
     shell_init();
     while (true) {}
 }

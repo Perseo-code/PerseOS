@@ -420,6 +420,64 @@ void draw_rectangle(ParsedCommand* n) {
 
     drawRect(x1, y1, x2, y2, default_fg_color);
 }
+
+void color(ParsedCommand* n) {
+    switch (n->argv[0][0])
+    {
+    case 'w':
+        if (default_bg_color == FB_WHITE) default_bg_color = FB_BLACK;
+        default_fg_color = FB_WHITE;
+        break;
+    case 'b':
+        if (default_bg_color == FB_BLACK) default_bg_color = FB_WHITE;
+        default_fg_color = FB_BLACK;
+        break;
+    case 'a':
+        if (default_bg_color == FB_BLUE) default_bg_color = FB_WHITE;
+        default_fg_color = FB_BLUE;
+        break;
+    case 'g':
+        if (default_bg_color == FB_GREEN) default_bg_color = FB_BLACK;
+        default_fg_color = FB_GREEN;
+        break;
+    case 'p':
+        if (default_bg_color == FB_PURPLE || default_bg_color == FB_BLACK) default_bg_color = FB_WHITE;
+        default_fg_color = FB_PURPLE;
+        break;
+    case 'y':
+        if (default_bg_color == FB_YELLOW) default_bg_color = FB_BLACK;
+        default_fg_color = FB_YELLOW;
+        break;
+    }
+    switch (n->argv[0][1])
+    {
+    case 'w':
+        if (default_fg_color == FB_WHITE) default_fg_color = FB_BLACK;
+        default_bg_color = FB_WHITE;
+        break;
+    case 'b':
+        if (default_fg_color == FB_BLACK) default_fg_color = FB_WHITE;
+        default_bg_color = FB_BLACK;
+        break;
+    case 'a':
+        if (default_fg_color == FB_BLUE) default_fg_color = FB_WHITE;
+        default_bg_color = FB_BLUE;
+        break;
+    case 'g':
+        if (default_fg_color == FB_GREEN) default_fg_color = FB_BLACK;
+        default_bg_color = FB_GREEN;
+        break;
+    case 'p':
+        if (default_fg_color == FB_PURPLE || default_fg_color == FB_BLACK) default_fg_color = FB_WHITE;
+        default_bg_color = FB_PURPLE;
+        break;
+    case 'y':
+        if (default_fg_color == FB_YELLOW) default_fg_color = FB_BLACK;
+        default_bg_color = FB_YELLOW;
+        break;
+    }
+    clean_screen();
+}
 #else
 void draw_rectangle(ParsedCommand* n) {
     println("Framebuffer is disabled");
@@ -461,6 +519,7 @@ const CMD commands[] = {
     { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"},
     { change_screen_mode, "smode", "Change the screen mode. Alter between light and dark"},
     { draw_rectangle, "drect", "Draw rectangle. Args (All are numbers): <x1> <y1> <x2> <y2>"},
+    { color, "color", "Change the color of your shell"}
 };
 
 const size_t CMDS =

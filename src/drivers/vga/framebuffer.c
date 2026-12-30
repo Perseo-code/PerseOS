@@ -3,6 +3,7 @@
 #include <drivers/vga/framebuffer.h>
 #include <memory.h>
 #include <string.h>
+#include <math.h>s
 #define GAP_PIXELS 9
 #define OFFSET(x, y) ((y) * pitch + (x) * (bpp / 8))
 //#define POS(x, y) OFFSET(x, y) / 4
@@ -19,8 +20,8 @@ volatile uint8_t* framebuffer = 0;
 uint64_t framebuffer_size = 0;
 uint8_t bpp;
 
-uint32_t current_x = 0;
-uint32_t current_y = 0;
+uint16_t current_x = 0;
+uint16_t current_y = 0;
 
 bool FBinit(const struct mb2_tag_framebuffer fb_tag) {
     if (fb_tag.fb_type != 1) return false;
@@ -59,7 +60,7 @@ bool FBinit(const struct mb2_tag_framebuffer fb_tag) {
 }
 
 
-void put_pixel(uint32_t x, uint32_t y, FBColors color) {
+void put_pixel(uint16_t x, uint16_t y, FBColors color) {
     uint8_t red = (color >> red_pos) & 0xFF;
     uint8_t blue = (color >> blue_pos) & 0xFF;
     uint8_t green = (color >> green_pos) & 0xFF;
@@ -67,10 +68,10 @@ void put_pixel(uint32_t x, uint32_t y, FBColors color) {
     *(volatile uint32_t*)(framebuffer + OFFSET(x, y)) = pixel;
 }
 
-void fill(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color) {
-    for (uint32_t i = y1; i < y2; i++) {
+void fill(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors color) {
+    for (uint16_t i = y1; i < y2; i++) {
         if (i >= max_height) continue;
-        for (uint32_t j = x1; j < x2; j++) {
+        for (uint16_t j = x1; j < x2; j++) {
             if (j >= max_width) continue;
             put_pixel(j, i, color);
         }
@@ -81,7 +82,7 @@ void clear_bg(FBColors color) {
     fill(0, 0, (max_width - 1), (max_height - 1), color);
 }
 
-void drawChar(char c, uint32_t x, uint32_t y,
+void drawChar(char c, uint16_t x, uint16_t y,
               FBColors fg, FBColors bg)
 {
     if ((uint8_t)c >= 128)
@@ -89,9 +90,9 @@ void drawChar(char c, uint32_t x, uint32_t y,
 
     const uint8_t* glyph = font8x8[(uint8_t)c];
 
-    for (uint32_t row = 0; row < 8; row++)
+    for (uint16_t row = 0; row < 8; row++)
     {
-        for (uint32_t col = 0; col < 8; col++)
+        for (uint16_t col = 0; col < 8; col++)
         {
             bool pixel = glyph[row] & (1 << col);
 
@@ -170,15 +171,15 @@ void eraseLast() {
     current_y = pixel_y;
 }
 
-void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color) {
-    int32_t x = x1;
-    int32_t y = y1;
-    int32_t dx = abs(x1 - x2);
-    int32_t dy = -abs(y1 - y2);
-    int32_t sx = x1 < x2 ? 1 : -1;
-    int32_t sy = y1 < y2 ? 1 : -1;
-    int32_t error = dx + dy;
-    int32_t e2 = 0;
+void drawLine(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors color) {
+    int16_t x = x1;
+    int16_t y = y1;
+    int16_t dx = abs(x1 - x2);
+    int16_t dy = -abs(y1 - y2);
+    int8_t sx = x1 < x2 ? 1 : -1;
+    int8_t sy = y1 < y2 ? 1 : -1;
+    int16_t error = dx + dy;
+    int16_t e2 = 0;
     
     while (x != x2 || y != y2) {
         if (!((x >= max_width || y >= max_height) || (x < 0 || y < 0))) {
@@ -201,23 +202,138 @@ void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color
     }
 }
 
-void drawRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke) {
+void drawRect(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors stroke) {
     drawLine(x1, y1, x2, y1, stroke);
     drawLine(x2, y1, x2, y2, stroke);
     drawLine(x1, y1, x1, y2, stroke);
     drawLine(x1, y2, x2, y2, stroke);
 }
 
-void fillRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors fcolor) {
+void fillRect(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors fcolor) {
     if (x2 >= max_width || y2 >= max_height) {
         return;
     }
     fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, fcolor);
 }
 
-void drawFilledRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke, FBColors fcolor) {
+void drawFilledRect(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors stroke, FBColors fcolor) {
     drawRect(x1, y1, x2, y2, stroke);
     fillRect(x1, y1, x2, y2, fcolor);
 }
 
+static void drawCirclePixel(int16_t x, int16_t y, FBColors color) {
+    if (x >= 0 && x < max_width && y >= 0 && y < max_height) {
+        put_pixel((uint16_t)x, (uint16_t)y, color);
+    }
+}
+
+void drawCircle(uint16_t cx, uint16_t cy, uint16_t radius, FBColors color) {
+    if (radius < 0) return;
+
+    int16_t x = 0;
+    int16_t y = radius;
+    int16_t decision = 1 - radius;
+
+    while (x <= y) {
+        // Draw the 8 symmetrical points.
+        drawCirclePixel(cx + x, cy + y, color);
+        drawCirclePixel(cx - x, cy + y, color);
+        drawCirclePixel(cx + x, cy - y, color);
+        drawCirclePixel(cx - x, cy - y, color);
+
+        drawCirclePixel(cx + y, cy + x, color);
+        drawCirclePixel(cx - y, cy + x, color);
+        drawCirclePixel(cx + y, cy - x, color);
+        drawCirclePixel(cx - y, cy - x, color);
+
+        if (decision < 0) {
+            decision += 2 * x + 3;
+        } else {
+            decision += 2 * (x - y) + 5;
+            y--;
+        }
+
+        x++;
+    }
+}
+
+void drawHorizontalSpan(int32_t x1, int32_t x2, int32_t y, FBColors color) {
+    if (y < 0 || y >= max_height) return;
+
+    if (x1 > x2) {
+        int32_t temp = x1;
+        x1 = x2;
+        x2 = temp;
+    }
+
+    if (x1 < 0) x1 = 0;
+    if (x2 >= max_width) x2 = max_width - 1;
+
+    for (int32_t x = x1; x <= x2; x++) {
+        put_pixel(x, y, color);
+    }
+}
+
+void fillCircle(uint16_t cx, uint16_t cy, uint16_t radius, FBColors color) {
+    int32_t center_x = cx;
+    int32_t center_y = cy;
+
+    int32_t x = 0;
+    int32_t y = radius;
+    int32_t decision = 1 - radius;
+
+    while (x <= y) {
+        drawHorizontalSpan(center_x - x, center_x + x, center_y + y, color);
+        drawHorizontalSpan(center_x - x, center_x + x, center_y - y, color);
+
+        if (x != y) {
+            drawHorizontalSpan(center_x - y, center_x + y, center_y + x, color);
+            drawHorizontalSpan(center_x - y, center_x + y, center_y - x, color);
+        }
+
+        if (decision < 0) {
+            decision += 2 * x + 3;
+        } else {
+            decision += 2 * (x - y) + 5;
+            y--;
+        }
+
+        x++;
+    }
+}
+
+void drawFillCircle(uint16_t x, uint16_t y, uint16_t radius, FBColors stroke, FBColors filled) {
+    drawCircle(x, y, radius, stroke);
+    fillCircle(x, y, radius - 1, filled);
+}
+
+void drawEquilateralTriangle(uint16_t x, uint16_t y, uint16_t h, uint16_t b, FBColors stroke) {
+    uint16_t base_start = x - (b / 2);
+    uint16_t height_in_screen = y + h;
+    drawLine(base_start, height_in_screen, x, y, stroke);
+    uint16_t base_end = x + (b / 2);
+    drawLine(base_start, height_in_screen, base_end, height_in_screen, stroke);
+    drawLine(base_end, height_in_screen, x, y, stroke);
+}
+
+void fillEquilateralTriangle(uint16_t x, uint16_t y, uint16_t h, uint16_t b, FBColors color) {
+    int32_t base_y = (int32_t)y + h;
+
+    if (h == 0 || b == 0) return;
+
+    for (int32_t current_y = y; current_y <= base_y; current_y++) {
+        int32_t progress = current_y - y;
+
+        int32_t left = (int32_t)x - ((int32_t)b * progress) / (2 * h);
+        int32_t right = (int32_t)x + ((int32_t)b * progress) / (2 * h);
+
+        drawHorizontalSpan(left, right, current_y, color);
+    }
+}
+
+
+void drawFillEqTriangle(uint16_t x, uint16_t y, uint16_t h, uint16_t b, FBColors stroke, FBColors bg) {
+    fillEquilateralTriangle(x, y, h, b, bg);
+    drawEquilateralTriangle(x, y, h, b, stroke);
+}
 #endif

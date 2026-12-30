@@ -42,20 +42,24 @@ typedef struct RGB {
 
 bool FBinit(struct mb2_tag_framebuffer);
 
-void put_pixel(uint32_t x, uint32_t y, FBColors color);
+void put_pixel(uint16_t x, uint16_t y, FBColors color);
 void clear_bg(FBColors color);
-void drawHorizontalLine(uint32_t x, uint32_t y, FBColors color);
-void drawChar(char character, uint32_t x, uint32_t y, FBColors fg, FBColors bg);
+void drawChar(char character, uint16_t x, uint16_t y, FBColors fg, FBColors bg);
 void putchar(char character, FBColors fg);
 void print(const char* text);
 void println(const char* text);
 void printColor(const char* text, FBColors fg, FBColors bg);
 void eraseLast();
 void clean_screen();
-void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color);
-void drawRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke);
-void fillRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors fcolor);
-void drawFilledRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke, FBColors fcolor);
-void drawCircle();
+void drawLine(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors color);
+void drawRect(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors stroke);
+void fillRect(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors fcolor);
+void drawFilledRect(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, FBColors stroke, FBColors fcolor);
+void drawCircle(uint16_t cx, uint16_t cy, uint16_t radius, FBColors color);
+void fillCircle(uint16_t cx, uint16_t cy, uint16_t radius, FBColors color);
+void drawFillCircle(uint16_t x, uint16_t y, uint16_t radius, FBColors stroke, FBColors filled);
+void drawEquilateralTriangle(uint16_t x, uint16_t y, uint16_t h, uint16_t b, FBColors stroke);
+void fillEquilateralTriangle(uint16_t x, uint16_t y, uint16_t h, uint16_t b, FBColors color);
+void drawFillEqTriangle(uint16_t x, uint16_t y, uint16_t h, uint16_t b, FBColors stroke, FBColors bg);
 #endif
 #endif
