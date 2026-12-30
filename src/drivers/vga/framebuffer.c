@@ -67,12 +67,18 @@ void put_pixel(uint32_t x, uint32_t y, FBColors color) {
     *(volatile uint32_t*)(framebuffer + OFFSET(x, y)) = pixel;
 }
 
-void clear_bg(FBColors color) {
-    for (uint32_t i = 0; i < max_height; i++) {
-        for (uint32_t j = 0; j < max_width; j++) {
+void fill(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color) {
+    for (uint32_t i = y1; i < y2; i++) {
+        if (i >= max_height) continue;
+        for (uint32_t j = x1; j < x2; j++) {
+            if (j >= max_width) continue;
             put_pixel(j, i, color);
         }
     }
+}
+
+void clear_bg(FBColors color) {
+    fill(0, 0, (max_width - 1), (max_height - 1), color);
 }
 
 void drawChar(char c, uint32_t x, uint32_t y,
@@ -175,7 +181,10 @@ void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color
     int32_t e2 = 0;
     
     while (x != x2 || y != y2) {
-        put_pixel(x, y, color);
+        if (!((x >= max_width || y >= max_height) || (x < 0 || y < 0))) {
+            put_pixel(x, y, color);
+        }
+        
         if (x == x2 && y == y2) {
             return;
         }
@@ -190,6 +199,25 @@ void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color
             y += sy;
         }
     }
+}
+
+void drawRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke) {
+    drawLine(x1, y1, x2, y1, stroke);
+    drawLine(x2, y1, x2, y2, stroke);
+    drawLine(x1, y1, x1, y2, stroke);
+    drawLine(x1, y2, x2, y2, stroke);
+}
+
+void fillRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors fcolor) {
+    if (x2 >= max_width || y2 >= max_height) {
+        return;
+    }
+    fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, fcolor);
+}
+
+void drawFilledRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke, FBColors fcolor) {
+    drawRect(x1, y1, x2, y2, stroke);
+    fillRect(x1, y1, x2, y2, fcolor);
 }
 
 #endif

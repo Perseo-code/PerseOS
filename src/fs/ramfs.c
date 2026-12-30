@@ -124,7 +124,7 @@ void ramfs_pwd(struct RamFS* ramfs)
 {
     if (ramfs->current->parent == NULL)
     {
-        print("/\n");
+        println("/");
         return;
     }
 

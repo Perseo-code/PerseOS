@@ -17,10 +17,10 @@ extern uint32_t max_height;
 typedef enum FBColors : uint32_t {
     FB_BLACK,
     FB_RED = 0xFF0000,
-    FB_BLUE = 0x00FF00,
-    FB_GREEN = 0x0000FF,
-    FB_PURPLE = 0xFFFF00,
-    FB_YELLOW = 0xFF00FF,
+    FB_BLUE = 0x0000FF,
+    FB_GREEN = 0x00FF00,
+    FB_PURPLE = 0xFF00FF,
+    FB_YELLOW = 0xFFFF00,
     FB_WHITE = 0xFFFFFF
 } FBColors;
 
@@ -53,7 +53,9 @@ void printColor(const char* text, FBColors fg, FBColors bg);
 void eraseLast();
 void clean_screen();
 void drawLine(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors color);
-void drawRect();
+void drawRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke);
+void fillRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors fcolor);
+void drawFilledRect(uint32_t x1, uint32_t y1, uint32_t x2, uint32_t y2, FBColors stroke, FBColors fcolor);
 void drawCircle();
 #endif
 #endif

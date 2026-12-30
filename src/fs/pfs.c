@@ -1256,7 +1256,7 @@ void pfs_pwd(struct PFS* pfs)
 {
     if (pfs->current->parent == NULL)
     {
-        print("/");
+        println("/");
         return;
     }
 

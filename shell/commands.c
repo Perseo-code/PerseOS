@@ -392,6 +392,10 @@ void printDiskData(ParsedCommand* n) {
     pfs_printData(pfs);
 }
 
+
+
+
+#ifndef _VGA_TEXT_MODE
 bool next = true;
 
 void change_screen_mode(ParsedCommand* n) {
@@ -406,6 +410,25 @@ void change_screen_mode(ParsedCommand* n) {
     clean_screen();
 }
 
+void draw_rectangle(ParsedCommand* n) {
+    bool err = false;
+    uint32_t x1 = stringToUInt32(n->argv[0], &err);
+    uint32_t y1 = stringToUInt32(n->argv[1], &err);
+    uint32_t x2 = stringToUInt32(n->argv[2], &err);
+    uint32_t y2 = stringToUInt32(n->argv[3], &err);
+    if (!err) {println("Failed to turn string data into an unsigned integer"); return;}
+
+    drawRect(x1, y1, x2, y2, default_fg_color);
+}
+#else
+void draw_rectangle(ParsedCommand* n) {
+    println("Framebuffer is disabled");
+}
+
+void change_screen_mode(ParsedCommand* n) {
+    println("Framebuffer is disabled");
+}
+#endif
 
 const CMD commands[] = {
     { help, "help", "Show this message"},
@@ -436,7 +459,8 @@ const CMD commands[] = {
     { umount, "umount", "Go back to RamFS"},
     { printDiskData, "ddata", "Data about the disk"},
     { getSectorData, "sdata", "Get data about an specific sector. Args: sdata <sector id>"},
-    { change_screen_mode, "smode", "Change the screen mode. Alter between light and dark"}
+    { change_screen_mode, "smode", "Change the screen mode. Alter between light and dark"},
+    { draw_rectangle, "drect", "Draw rectangle. Args (All are numbers): <x1> <y1> <x2> <y2>"},
 };
 
 const size_t CMDS =
